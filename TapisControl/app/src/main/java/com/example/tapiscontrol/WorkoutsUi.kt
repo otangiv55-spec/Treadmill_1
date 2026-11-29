@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -359,6 +360,17 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                         "velocità del tapis roulant (vicino scorre veloce, lontano quasi fermo, cielo fermo), con un " +
                         "leggero dondolio a ogni passo. Segue l'allenamento e non finisce mai. Gli scenari " +
                         "\"Automatico\" cambiano foto da soli in base alla pendenza.")
+                    val lightCtx = LocalContext.current
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Switch(
+                            checked = AutoLight.on,
+                            onCheckedChange = { v ->
+                                AutoLight.on = v
+                                lightCtx.getSharedPreferences(AutoLight.PREFS, 0).edit().putBoolean(AutoLight.KEY, v).apply()
+                            },
+                        )
+                        Text("Luce automatica: la scena si scalda al tramonto e si scurisce di notte, secondo l'ora del telefono")
+                    }
                     Text("Scenario", style = MaterialTheme.typography.titleSmall)
                     var sceneMenu by remember { mutableStateOf(false) }
                     Box {

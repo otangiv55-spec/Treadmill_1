@@ -38,6 +38,9 @@ fun roundIncline(x: Double): Double = (x / INCLINE_STEP).roundToInt() * INCLINE_
 
 enum class VideoType { NONE, LOCAL, YOUTUBE, ANIMATION }
 
+/** Luce della foto originale: serve alla luce automatica per sapere quanto scurire o scaldare. */
+enum class SceneLight { DAY, DUSK, NIGHT }
+
 /**
  * Scenario fotografico dell'animazione. (vpX, vpY) = punto di fuga del sentiero nella foto (0..1);
  * focus = quale parte della foto resta visibile sugli schermi larghi (0 = in alto, 1 = in basso).
@@ -49,19 +52,20 @@ enum class VideoType { NONE, LOCAL, YOUTUBE, ANIMATION }
 enum class SceneTheme(
     val label: String, val res: Int, val vpX: Float, val vpY: Float, val focus: Float,
     val xs: Float = 0f, val skyY: Float = 0f, val z0: Float = 2.5f,
+    val light: SceneLight = SceneLight.DAY,
 ) {
-    VIGNETI("Vigneti toscani al tramonto", R.drawable.bg_vigneti_toscana, 0.50f, 0.30f, 0.25f, 3.2f, 0.20f),
+    VIGNETI("Vigneti toscani al tramonto", R.drawable.bg_vigneti_toscana, 0.50f, 0.30f, 0.25f, 3.2f, 0.20f, light = SceneLight.DUSK),
     COLLINA_FIORITA("Collina fiorita (giorno)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
-    COLLINA_TRAMONTO("Collina al tramonto", R.drawable.bg_collina_tramonto_gold, 0.50f, 0.09f, 0.07f, 0f, 0f, 3.5f),
+    COLLINA_TRAMONTO("Collina al tramonto", R.drawable.bg_collina_tramonto_gold, 0.50f, 0.09f, 0.07f, 0f, 0f, 3.5f, light = SceneLight.DUSK),
     BOSCO_NEBBIA("Bosco con nebbia (giorno)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
-    BOSCO_TRAMONTO("Bosco al tramonto", R.drawable.bg_bosco_3_tramonto, 0.55f, 0.45f, 0.50f, 3.0f, 0f, 3.0f),
+    BOSCO_TRAMONTO("Bosco al tramonto", R.drawable.bg_bosco_3_tramonto, 0.55f, 0.45f, 0.50f, 3.0f, 0f, 3.0f, light = SceneLight.DUSK),
     AUTUNNO("Bosco d'autunno", R.drawable.bg_autunno_rosse, 0.50f, 0.30f, 0.30f, 3.5f),
     MONTAGNA_SENTIERO("Montagna: sentiero", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
     MONTAGNA_CRESTA("Montagna: cresta", R.drawable.bg_montagna_12_estremo, 0.50f, 0.20f, 0.20f, 8.0f, 0.12f),
-    LAGO_GIORNO("Lungolago (giorno)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f),
-    LAGO_NOTTE("Lago di notte con barca", R.drawable.bg_lago_sera_stellato, 0.55f, 0.40f, 0.45f, 0f, 0f, 9.0f),
+    LAGO_GIORNO("Lungolago (giorno)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
+    LAGO_NOTTE("Lago di notte con barca", R.drawable.bg_lago_sera_stellato, 0.55f, 0.40f, 0.45f, 0f, 0f, 9.0f, light = SceneLight.NIGHT),
     CASCATE("Giungla con cascate", R.drawable.bg_cascate_giungla, 0.52f, 0.45f, 0.40f, 3.0f, 0f, 3.0f),
-    DESERTO("Deserto al tramonto", R.drawable.bg_deserto_tramonto, 0.50f, 0.36f, 0.35f, 5.0f, 0.30f),
+    DESERTO("Deserto al tramonto", R.drawable.bg_deserto_tramonto, 0.50f, 0.36f, 0.35f, 5.0f, 0.30f, light = SceneLight.DUSK),
     SPIAGGIA("Spiaggia tropicale", R.drawable.bg_spiaggia_tropicale, 0.50f, 0.46f, 0.45f, 4.0f, 0.30f),
     LAVANDA("Campi di lavanda", R.drawable.bg_lavanda_provenza, 0.50f, 0.15f, 0.10f),
 
@@ -69,7 +73,7 @@ enum class SceneTheme(
     AUTO_COLLINA("Automatico: collina (fiorita → tramonto sopra il 3 %)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
     AUTO_BOSCO("Automatico: bosco (nebbia → tramonto sopra il 5 %)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
     AUTO_MONTAGNA("Automatico: montagna (sentiero → cresta sopra il 10 %)", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
-    AUTO_LAGO("Automatico: lago (giorno → notte sopra il 6 %)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f),
+    AUTO_LAGO("Automatico: lago (giorno → notte sopra il 6 %)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
 }
 
 private const val AUTO_HYST = 0.7f   // isteresi (in % di pendenza) per non far "ballare" la scena

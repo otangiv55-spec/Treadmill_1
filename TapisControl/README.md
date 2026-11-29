@@ -316,3 +316,11 @@ La compilazione parte da sola nella scheda Actions.
 - Nuovi scenari AUTOMATICI (dal prototipo V5): Collina (fiorita -> tramonto sopra 3 %), Bosco (nebbia -> tramonto sopra 5 %),
   Montagna (sentiero -> cresta sopra 10 %), Lago (giorno -> notte sopra 6 %), con isteresi e dissolvenza di 1,5 s.
 - File modificati: AnimatedRoute.kt, Workout.kt, WorkoutsUi.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.46 - Luce automatica
+- Interruttore "Luce automatica" (scheda video, Animazione, acceso di default): la scena si scalda al tramonto (circa 17-20) e si
+  scurisce di notte (circa 20:30-6), secondo l'ora del telefono, con passaggi graduali. Funziona sopra qualsiasi foto, tenendo conto
+  della sua luce originale (`SceneTheme.light`): una foto gia' al tramonto non viene scaldata due volte, il lago di notte resta com'e'.
+- E' un effetto di colore sopra la foto, non una foto notturna vera; ai cambi di scena e alle dissolvenze si adatta da solo.
+- File modificati: AnimatedRoute.kt, Workout.kt, WorkoutsUi.kt, app/build.gradle.kts, README.md.
