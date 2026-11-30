@@ -376,6 +376,15 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             lastAdjustIdx = -1
             adjustPrompt.value = null
             resetVideoPosition()
+            // Partenza da uno step intermedio: il video parte dal punto corrispondente (stesso tempo dell'allenamento)
+            if (fromStep > 0 && w.video.active && w.video.type != VideoType.ANIMATION) {
+                val skip = w.flatSteps().take(fromStep).sumOf { it.durationSec }.toDouble()
+                if (skip > 0.0) {
+                    videoPosSec = skip
+                    videoPos.value = skip
+                    videoSeek.value = SeekReq(videoSeek.value.id + 1, skip)
+                }
+            }
             savedSpeedOffset = 0.0
             savedInclineOffset = 0.0
             runner.start(w.flatSteps(), maxSpeed.value, maxIncline.value, fromStep)

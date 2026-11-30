@@ -342,3 +342,9 @@ La compilazione parte da sola nella scheda Actions.
   tolto passa in automatico alla collina.
 - File nuovi/modificati: Adjust.kt (nuovo), TapisViewModel.kt, Workout.kt, WorkoutsUi.kt, RunFullscreen.kt, AnimatedRoute.kt,
   Ui.kt, ManualFullscreen.kt (solo scenario di default), app/build.gradle.kts, README.md; res/drawable-nodpi: 6 foto tolte, 8 ricompresse.
+
+
+## Novita' v0.48 - Il video parte dal punto giusto
+- "Avvia dallo step N": se c'e' un video (file o YouTube) parte dal punto corrispondente, cioe' dopo la somma delle durate degli step
+  saltati (come gia' avviene per i salti di step durante l'allenamento). Non vale per l'animazione.
+- File modificati: TapisViewModel.kt, app/build.gradle.kts, README.md.
