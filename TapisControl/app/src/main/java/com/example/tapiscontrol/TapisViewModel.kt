@@ -19,6 +19,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     val ble = TreadmillBle(app)
     val runner = WorkoutRunner(ble, viewModelScope)
     private val store = WorkoutStore(app)
+    private val adjustStore = AdjustStore(app)
 
     val workouts = MutableStateFlow(store.loadWorkouts())
     val blockLibrary = MutableStateFlow(store.loadBlockLibrary())
@@ -119,6 +120,85 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 applyVideoPosition(pos)
             }
         }
+
+        // Correzioni registrate per questo allenamento + video: quando il video passa da una correzione all'altra
+        // (anche tornando indietro o a ogni giro) velocita' e pendenza vengono corrette di conseguenza.
+        viewModelScope.launch {
+            while (true) {
+                delay(500)
+                if (!runner.progress.value.running) {
+                    lastAdjustIdx = -1
+                    if (adjustPrompt.value != null) adjustPrompt.value = null
+                    continue
+                }
+                val w = workouts.value.firstOrNull { it.id == activeId.value } ?: continue
+                if (w.mode != WorkoutMode.STEPS || !w.video.active) continue
+                val ev = adjustEvents.value
+                if (ev.isEmpty()) continue
+                val idx = ev.indexAt(videoPosSec)
+                if (idx == lastAdjustIdx) continue
+                lastAdjustIdx = idx
+                val e = ev.getOrNull(idx)
+                runner.setOffsets(e?.speedOff ?: 0.0, e?.inclineOff ?: 0.0)
+                if (e != null) showAdjustNote("Correzione registrata: ${adjustText(e.speedOff, e.inclineOff)}")
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- correzioni registrate per allenamento + video
+    val adjustEvents = MutableStateFlow<List<AdjustEvent>>(emptyList())
+    val adjustPrompt = MutableStateFlow<AdjustPrompt?>(null)
+    val adjustNote = MutableStateFlow("")
+    private var lastAdjustIdx = -1
+    private var promptJob: Job? = null
+    private var noteJob: Job? = null
+
+    private fun showAdjustNote(text: String) {
+        adjustNote.value = text
+        noteJob?.cancel()
+        noteJob = viewModelScope.launch { delay(5000); adjustNote.value = "" }
+    }
+
+    /** Carica le correzioni salvate per l'allenamento + video indicati (vuote se non c'e' un video). */
+    fun refreshAdjust(w: Workout?) {
+        adjustEvents.value = if (w == null || !w.video.active) emptyList() else adjustStore.load(adjustKey(w))
+    }
+
+    fun clearAdjust(w: Workout) {
+        adjustStore.save(adjustKey(w), emptyList())
+        adjustEvents.value = emptyList()
+        adjustPrompt.value = null
+        lastAdjustIdx = -1
+    }
+
+    /** Dopo una correzione manuale (con video) aspetta che finisci di toccare, poi chiede "Registrare? Si / No". */
+    private fun onManualAdjust() {
+        val w = workouts.value.firstOrNull { it.id == activeId.value } ?: return
+        if (w.mode != WorkoutMode.STEPS || !w.video.active || !runner.progress.value.running) return
+        promptJob?.cancel()
+        adjustPrompt.value = null
+        promptJob = viewModelScope.launch {
+            delay(2500)
+            val sec = videoPosSec.roundToInt().coerceAtLeast(0)
+            val near = adjustEvents.value.any { abs(it.sec - sec) <= 3 }
+            adjustPrompt.value = AdjustPrompt(sec, runner.speedOffset, runner.inclineOffset, near)
+            delay(25000)   // senza risposta la domanda sparisce e non registra nulla
+            adjustPrompt.value = null
+        }
+    }
+
+    fun answerAdjust(save: Boolean) {
+        promptJob?.cancel()
+        val p = adjustPrompt.value ?: return
+        adjustPrompt.value = null
+        if (!save) return
+        val w = workouts.value.firstOrNull { it.id == activeId.value } ?: return
+        val list = (adjustEvents.value.filter { abs(it.sec - p.sec) > 3 } + AdjustEvent(p.sec, p.speedOff, p.inclineOff))
+            .sortedBy { it.sec }
+        adjustStore.save(adjustKey(w), list)
+        adjustEvents.value = list
+        lastAdjustIdx = list.indexAt(videoPosSec)
+        showAdjustNote("Registrato dal minuto ${mmss(p.sec)}: ${adjustText(p.speedOff, p.inclineOff)}")
     }
 
     // Percorso virtuale: velocita' libera, pendenza guidata dal video
@@ -292,6 +372,9 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             startRoute(id)
         } else {
             activeId.value = id
+            refreshAdjust(w)
+            lastAdjustIdx = -1
+            adjustPrompt.value = null
             resetVideoPosition()
             savedSpeedOffset = 0.0
             savedInclineOffset = 0.0
@@ -304,8 +387,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     private var savedSpeedOffset = 0.0
     private var savedInclineOffset = 0.0
 
-    fun adjustIntervalSpeed(delta: Double) = runner.adjustSpeed(delta)
-    fun adjustIntervalIncline(delta: Double) = runner.adjustIncline(delta)
+    fun adjustIntervalSpeed(delta: Double) { runner.adjustSpeed(delta); onManualAdjust() }
+    fun adjustIntervalIncline(delta: Double) { runner.adjustIncline(delta); onManualAdjust() }
 
     /**
      * Scrive nell'allenamento le correzioni fatte a mano: somma la differenza a ogni step (nei limiti impostati).

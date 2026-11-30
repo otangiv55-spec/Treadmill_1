@@ -324,3 +324,21 @@ La compilazione parte da sola nella scheda Actions.
   della sua luce originale (`SceneTheme.light`): una foto gia' al tramonto non viene scaldata due volte, il lago di notte resta com'e'.
 - E' un effetto di colore sopra la foto, non una foto notturna vera; ai cambi di scena e alle dissolvenze si adatta da solo.
 - File modificati: AnimatedRoute.kt, Workout.kt, WorkoutsUi.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.47 - Correzioni registrate per allenamento + video, app piu' leggera
+- **Correzioni registrate (allenamenti a step con video).** Durante l'allenamento, quando cambi velocita' o pendenza con i
+  pulsanti, dopo 2,5 s dall'ultimo tocco compare un riquadro grande al centro: "Registrare questa correzione? SI / NO"
+  (pulsanti da 88 dp, facili da toccare camminando). Senza risposta sparisce dopo 25 s senza registrare nulla.
+- La correzione e' salvata come variazione (km/h e %) rispetto ai valori dell'allenamento, dal punto del video in cui l'hai fatta,
+  ed e' valida fino alla correzione registrata successiva. Alla volta dopo, sullo stesso allenamento e lo stesso video, scatta
+  da sola quando il video passa da quel punto (anche tornando indietro o a ogni giro del video).
+- Profilo separato per ogni coppia ALLENAMENTO + VIDEO: lo stesso video usato con un altro allenamento parte da zero.
+  Una nuova correzione entro 3 s da una gia' registrata la aggiorna (il riquadro chiede "Aggiornare?").
+- Nella scheda In corso: numero di correzioni registrate e pulsante "Cancella le correzioni registrate".
+- (Il percorso virtuale/ROUTE registrava gia' i punti da solo: invariato.)
+- **App piu' leggera:** restano solo i 4 scenari automatici (collina, bosco, montagna, lago) con le loro 8 foto, ricompresse:
+  foto da 14 MB a circa 2,7 MB. Tolti vigneti, autunno, cascate, deserto, spiaggia, lavanda. Un allenamento che usava uno scenario
+  tolto passa in automatico alla collina.
+- File nuovi/modificati: Adjust.kt (nuovo), TapisViewModel.kt, Workout.kt, WorkoutsUi.kt, RunFullscreen.kt, AnimatedRoute.kt,
+  Ui.kt, ManualFullscreen.kt (solo scenario di default), app/build.gradle.kts, README.md; res/drawable-nodpi: 6 foto tolte, 8 ricompresse.

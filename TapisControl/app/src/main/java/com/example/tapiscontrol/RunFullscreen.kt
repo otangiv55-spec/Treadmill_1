@@ -20,6 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +84,9 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     val alertLead by vm.alertLeadSec.collectAsStateWithLifecycle()
     val stepAlert = if (!isRoute && alertVisual) stepAlertFor(w, steps, p, alertLead) else null
     val message = if (isRoute) routeMsg else p.message
+    val adjustPrompt by vm.adjustPrompt.collectAsStateWithLifecycle()
+    val adjustNote by vm.adjustNote.collectAsStateWithLifecycle()
+    LaunchedEffect(w.id, w.video.type, w.video.source) { vm.refreshAdjust(w) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -134,6 +138,15 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
 
         stepAlert?.let {
             StepAlertBanner(it, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).fillMaxWidth(0.5f))
+        }
+
+        adjustPrompt?.let {
+            AdjustPromptCard(it, Modifier.align(Alignment.Center).fillMaxWidth(0.5f)) { yes -> vm.answerAdjust(yes) }
+        }
+        if (adjustNote.isNotEmpty()) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(bottom = 14.dp),
+            ) { HudChip(adjustNote, 14f) }
         }
 
         val note = ytError?.let { "YouTube ha rifiutato il video (codice $it)" } ?: message

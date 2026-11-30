@@ -106,7 +106,7 @@ fun AnimatedRoute(
     hud: HudData? = null,
     hudScale: Float = 1f,
     overlay: Boolean = true,
-    theme: SceneTheme = SceneTheme.VIGNETI,
+    theme: SceneTheme = SceneTheme.AUTO_COLLINA,
     onPosition: (Double) -> Unit = {},
 ) {
     val speedNow by rememberUpdatedState(speedKmh)

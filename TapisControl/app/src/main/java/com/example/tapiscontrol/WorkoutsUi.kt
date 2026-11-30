@@ -36,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -376,7 +377,7 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                     Box {
                         OutlinedButton(onClick = { sceneMenu = true }) { Text("${video.scene.label} ▾") }
                         DropdownMenu(expanded = sceneMenu, onDismissRequest = { sceneMenu = false }) {
-                            SceneTheme.values().forEach { sc ->
+                            SceneTheme.values().filter { it.name.startsWith("AUTO_") }.forEach { sc ->
                                 DropdownMenuItem(
                                     text = { Text(sc.label) },
                                     onClick = {
@@ -586,6 +587,10 @@ fun RunTab(vm: TapisViewModel) {
     val ctx = LocalContext.current
     val w = workouts.firstOrNull { it.id == activeId }
     var ytError by remember(activeId) { mutableStateOf<String?>(null) }
+    val adjustPrompt by vm.adjustPrompt.collectAsStateWithLifecycle()
+    val adjustNote by vm.adjustNote.collectAsStateWithLifecycle()
+    val adjustEvents by vm.adjustEvents.collectAsStateWithLifecycle()
+    LaunchedEffect(w?.id, w?.video?.type, w?.video?.source) { vm.refreshAdjust(w) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
@@ -615,6 +620,9 @@ fun RunTab(vm: TapisViewModel) {
             if (!isRoute && alertVisual) {
                 stepAlertFor(w, steps, p, alertLead)?.let { StepAlertBanner(it, Modifier.fillMaxWidth()) }
             }
+
+            adjustPrompt?.let { AdjustPromptCard(it, Modifier.fillMaxWidth()) { yes -> vm.answerAdjust(yes) } }
+            if (adjustNote.isNotEmpty()) Text(adjustNote, style = MaterialTheme.typography.titleSmall)
 
             if (w.video.type == VideoType.ANIMATION) {
                 AnimatedRoute(
@@ -726,6 +734,18 @@ fun RunTab(vm: TapisViewModel) {
                         }
                         RampSettings(vm)
                         AlertSettings(vm)
+                        if (w.video.active) {
+                            Text(
+                                if (adjustEvents.isEmpty()) "Correzioni registrate per questo video: nessuna. Se durante " +
+                                    "l'allenamento cambi velocità o pendenza, l'app ti chiede se registrarle."
+                                else "Correzioni registrate per questo allenamento e questo video: ${adjustEvents.size}. " +
+                                    "Si applicano da sole a ogni passaggio.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (adjustEvents.isNotEmpty()) {
+                                OutlinedButton(onClick = { vm.clearAdjust(w) }) { Text("Cancella le correzioni registrate") }
+                            }
+                        }
                         if (p.running) {
                             fun signed(d: Double): String {
                                 val r = Math.round(d * 10) / 10.0

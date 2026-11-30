@@ -54,20 +54,14 @@ enum class SceneTheme(
     val xs: Float = 0f, val skyY: Float = 0f, val z0: Float = 2.5f,
     val light: SceneLight = SceneLight.DAY,
 ) {
-    VIGNETI("Vigneti toscani al tramonto", R.drawable.bg_vigneti_toscana, 0.50f, 0.30f, 0.25f, 3.2f, 0.20f, light = SceneLight.DUSK),
     COLLINA_FIORITA("Collina fiorita (giorno)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
     COLLINA_TRAMONTO("Collina al tramonto", R.drawable.bg_collina_tramonto_gold, 0.50f, 0.09f, 0.07f, 0f, 0f, 3.5f, light = SceneLight.DUSK),
     BOSCO_NEBBIA("Bosco con nebbia (giorno)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
     BOSCO_TRAMONTO("Bosco al tramonto", R.drawable.bg_bosco_3_tramonto, 0.55f, 0.45f, 0.50f, 3.0f, 0f, 3.0f, light = SceneLight.DUSK),
-    AUTUNNO("Bosco d'autunno", R.drawable.bg_autunno_rosse, 0.50f, 0.30f, 0.30f, 3.5f),
     MONTAGNA_SENTIERO("Montagna: sentiero", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
     MONTAGNA_CRESTA("Montagna: cresta", R.drawable.bg_montagna_12_estremo, 0.50f, 0.20f, 0.20f, 8.0f, 0.12f),
     LAGO_GIORNO("Lungolago (giorno)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
     LAGO_NOTTE("Lago di notte con barca", R.drawable.bg_lago_sera_stellato, 0.55f, 0.40f, 0.45f, 0f, 0f, 9.0f, light = SceneLight.NIGHT),
-    CASCATE("Giungla con cascate", R.drawable.bg_cascate_giungla, 0.52f, 0.45f, 0.40f, 3.0f, 0f, 3.0f),
-    DESERTO("Deserto al tramonto", R.drawable.bg_deserto_tramonto, 0.50f, 0.36f, 0.35f, 5.0f, 0.30f, light = SceneLight.DUSK),
-    SPIAGGIA("Spiaggia tropicale", R.drawable.bg_spiaggia_tropicale, 0.50f, 0.46f, 0.45f, 4.0f, 0.30f),
-    LAVANDA("Campi di lavanda", R.drawable.bg_lavanda_provenza, 0.50f, 0.15f, 0.10f),
 
     // scenari "automatici": la scena cambia (con dissolvenza) in base alla pendenza reale
     AUTO_COLLINA("Automatico: collina (fiorita → tramonto sopra il 3 %)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
@@ -139,7 +133,7 @@ data class VideoRef(
     val type: VideoType = VideoType.NONE,
     val source: String = "",
     val refSpeedKmh: Double = 5.0,
-    val scene: SceneTheme = SceneTheme.VIGNETI,   // solo per l'animazione fotografica
+    val scene: SceneTheme = SceneTheme.AUTO_COLLINA,   // solo per l'animazione fotografica
 )
 
 /** C'e' un "video" da mostrare: un file/link oppure l'animazione (che non ha sorgente). */
@@ -223,7 +217,7 @@ class WorkoutStore(ctx: Context) {
                 type = VideoType.valueOf(o.optString("vt", "NONE")),
                 source = o.optString("vs", ""),
                 refSpeedKmh = o.optDouble("vr", 5.0),
-                scene = enumOr(o.optString("sc", ""), SceneTheme.VIGNETI),
+                scene = enumOr(o.optString("sc", ""), SceneTheme.AUTO_COLLINA),
             ),
             mode = try {
                 WorkoutMode.valueOf(o.optString("m", "STEPS"))
@@ -282,7 +276,7 @@ class WorkoutStore(ctx: Context) {
         type = try { VideoType.valueOf(prefs.getString("mvt", "NONE") ?: "NONE") } catch (_: Exception) { VideoType.NONE },
         source = prefs.getString("mvs", "") ?: "",
         refSpeedKmh = prefs.getFloat("mvr", 5f).toDouble(),
-        scene = enumOr(prefs.getString("mvsc", ""), SceneTheme.VIGNETI),
+        scene = enumOr(prefs.getString("mvsc", ""), SceneTheme.AUTO_COLLINA),
     )
 
     fun saveManualVideo(v: VideoRef) = prefs.edit()
@@ -367,6 +361,14 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         private set
     val speedOffsetFlow = MutableStateFlow(0.0)
     val inclineOffsetFlow = MutableStateFlow(0.0)
+
+    /** Imposta direttamente le correzioni (usato quando scatta una correzione registrata per il video). */
+    fun setOffsets(speed: Double, incline: Double) {
+        speedOffset = round1(speed.coerceIn(-5.0, 5.0))
+        inclineOffset = roundHalf(incline.coerceIn(-8.0, 8.0))
+        speedOffsetFlow.value = speedOffset
+        inclineOffsetFlow.value = inclineOffset
+    }
 
     fun adjustSpeed(delta: Double) {
         speedOffset = round1((speedOffset + delta).coerceIn(-5.0, 5.0))
