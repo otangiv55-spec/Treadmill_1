@@ -145,6 +145,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
 
+        runner.onManualChange = { onManualAdjust() }
         // Cambi fatti dalla console del tapis: contano come correzioni manuali (domanda Registrare? Si / No)
         viewModelScope.launch {
             ble.consoleChange.collect { c ->

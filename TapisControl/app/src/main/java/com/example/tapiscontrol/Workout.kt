@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ThreadLocalRandom
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -372,6 +373,9 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
 
     @Volatile private var curStep: Step? = null
 
+    /** Avvisa l'interfaccia di un cambio fatto dal tapis (per la domanda Registrare? Si / No). */
+    @Volatile var onManualChange: (() -> Unit)? = null
+
     /**
      * Il tapis e' stato regolato dalla sua console: la differenza fra il valore reale e quello dello step
      * diventa la correzione corrente (cosi' l'app non riporta indietro il cambio).
@@ -452,6 +456,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         // e l'app restava indietro rispetto al tapis).
         var lastTick = SystemClock.elapsedRealtime()
         var carryMs = 0L
+        var mismatchTicks = 0   // secondi consecutivi in cui il tapis non fa quello che l'app ha comandato
+        var lastCmdMs = 0L      // quando e' stato inviato l'ultimo comando di velocita' o pendenza
         var stoppedTicks = 0   // secondi consecutivi col nastro fermo mentre l'allenamento e' in corso
         var idx = startIndex
         var firstStep = true   // il primo step applicato parte subito, senza rampa
@@ -531,8 +537,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                 val sp = round1(prevSpeed + (tgtSpeed - prevSpeed) * f)
                 val inc = roundHalf(prevInc + (tgtInc - prevInc) * f)
 
-                if (sp != sentSpeed) { ble.setSpeed(sp); sentSpeed = sp }
-                if (inc != sentInc) { ble.setIncline(inc); sentInc = inc }
+                if (sp != sentSpeed) { ble.setSpeed(sp); sentSpeed = sp; lastCmdMs = SystemClock.elapsedRealtime() }
+                if (inc != sentInc) { ble.setIncline(inc); sentInc = inc; lastCmdMs = SystemClock.elapsedRealtime() }
 
                 progress.value = Progress(
                     running = true,
@@ -543,6 +549,29 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                     elapsedSec = realElapsed,
                 )
                 delay(1000)
+                // Cambi fatti dalla console o dai pulsanti sui manici: il valore letto dal tapis non coincide piu' con
+                // quello comandato. Si controlla a rampa finita e dopo 6 s dall'ultimo comando, per 3 secondi di fila.
+                if (!paused && f >= 1.0 && sentSpeed != null && sentInc != null &&
+                    SystemClock.elapsedRealtime() - lastCmdMs > 6000L
+                ) {
+                    val ls = ble.live.value.speedKmh
+                    val li = ble.live.value.inclinePct
+                    if (ls != null && ls > 0.3) {
+                        val spMis = abs(ls - sentSpeed!!) > 0.5
+                        val incMis = li != null && abs(li - sentInc!!) > 1.0
+                        if (spMis || incMis) mismatchTicks++ else mismatchTicks = 0
+                        if (mismatchTicks >= 3) {
+                            mismatchTicks = 0
+                            val newSp = if (spMis) round1(ls) else null
+                            val newInc = if (incMis && li != null) roundHalf(li) else null
+                            onConsoleChange(newSp, newInc)
+                            // il valore reale diventa il comando: niente da rimandare al tapis
+                            if (newSp != null) sentSpeed = newSp
+                            if (newInc != null) sentInc = newInc
+                            onManualChange?.invoke()
+                        }
+                    }
+                }
                 val now = SystemClock.elapsedRealtime()
                 carryMs += now - lastTick
                 lastTick = now

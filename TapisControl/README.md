@@ -356,3 +356,11 @@ La compilazione parte da sola nella scheda Actions.
   Prima il cambio veniva solo annotato nel log, senza essere registrato.
 - Il rilevamento scatta quando il tapis ha raggiunto il valore richiesto e poi si discosta di oltre 0,4 km/h o 0,6 %.
 - File modificati: TreadmillBle.kt, Workout.kt, TapisViewModel.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.50 - Cambi dal tapis: rilevamento nel ciclo principale
+- Il controllo dei cambi dalla console o dai pulsanti sui manici ora sta anche nel ciclo dell'allenamento: se per 3 secondi di
+  fila la velocita' letta differisce di oltre 0,5 km/h (o la pendenza di oltre 1 %) da quella comandata, il valore reale diventa
+  la correzione corrente e compare "Registrare questa correzione? SI / NO" (solo con video attivo).
+- Il controllo parte solo a rampa finita e 6 s dopo l'ultimo comando inviato dall'app, per non confondere i propri cambi con quelli del tapis.
+- File modificati: Workout.kt, TapisViewModel.kt, app/build.gradle.kts, README.md.
