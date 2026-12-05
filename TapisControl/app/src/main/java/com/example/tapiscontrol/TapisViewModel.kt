@@ -377,6 +377,9 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         videoSeek.value = SeekReq(videoSeek.value.id + 1, pos)
     }
 
+    /** Cambia a ogni avvio di allenamento: le animazioni ripartono da zero. */
+    val sessionId = MutableStateFlow(0L)
+
     fun startWorkout(id: Long, fromStep: Int = 0) {
         if (runner.progress.value.running || routeRunning.value) return
 
@@ -385,6 +388,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             startRoute(id)
         } else {
             activeId.value = id
+            sessionId.value = System.currentTimeMillis()
             refreshAdjust(w)
             lastAdjustIdx = -1
             adjustPrompt.value = null

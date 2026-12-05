@@ -94,6 +94,7 @@ private fun lightTint(base: SceneLight, hour: Float): Color {
  * base alla pendenza. `onPosition` riporta l'equivalente in secondi di video alla velocita' di ripresa.
  * `overlay = false` non disegna nessun dato (li mostra il chiamante).
  */
+/** Instrada: le scene disegnate (ProcRoute) o quelle fotografiche (PhotoRoute). */
 @Composable
 fun AnimatedRoute(
     speedKmh: Double,
@@ -108,6 +109,55 @@ fun AnimatedRoute(
     overlay: Boolean = true,
     theme: SceneTheme = SceneTheme.AUTO_COLLINA,
     onPosition: (Double) -> Unit = {},
+    session: Long = 0L,
+) {
+    val proc = theme.proc
+    if (proc == null) {
+        PhotoRoute(
+            speedKmh = speedKmh, inclinePct = inclinePct, playing = playing, refSpeedKmh = refSpeedKmh,
+            startSec = startSec, caption = caption, modifier = modifier, hud = hud, hudScale = hudScale,
+            overlay = overlay, theme = theme, onPosition = onPosition, session = session,
+        )
+        return
+    }
+    Box(modifier.clipToBounds()) {
+        ProcRoute(
+            speedKmh = speedKmh, inclinePct = inclinePct, playing = playing, refSpeedKmh = refSpeedKmh,
+            startSec = startSec, modifier = Modifier.matchParentSize(), theme = proc,
+            light = procLightNow(), onPosition = onPosition, session = session,
+        )
+        if (overlay) {
+            if (hud != null) {
+                RunHud(hud, Modifier.matchParentSize(), hudScale)
+            } else {
+                Column(
+                    Modifier.align(Alignment.TopStart).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HudChip("${fmt(if (playing) speedKmh else 0.0)} km/h")
+                    HudChip("pendenza ${inclinePct.roundToInt()} %")
+                    if (caption.isNotEmpty()) HudChip(caption)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoRoute(
+    speedKmh: Double,
+    inclinePct: Double,
+    playing: Boolean,
+    refSpeedKmh: Double,
+    startSec: Double,
+    caption: String,
+    modifier: Modifier = Modifier,
+    hud: HudData? = null,
+    hudScale: Float = 1f,
+    overlay: Boolean = true,
+    theme: SceneTheme = SceneTheme.AUTO_COLLINA,
+    onPosition: (Double) -> Unit = {},
+    session: Long = 0L,   // cambia a ogni nuovo allenamento: il percorso riparte dall'inizio
 ) {
     val speedNow by rememberUpdatedState(speedKmh)
     val inclineNow by rememberUpdatedState(inclinePct)
@@ -116,9 +166,9 @@ fun AnimatedRoute(
     val posCb by rememberUpdatedState(onPosition)
     val themeNow by rememberUpdatedState(theme)
 
-    var distance by remember { mutableDoubleStateOf(startSec * refSpeedKmh / 3.6) }   // metri percorsi
-    var tilt by remember { mutableFloatStateOf(inclinePct.toFloat()) }                // pendenza "ammorbidita"
-    var speedSmooth by remember { mutableFloatStateOf(0f) }                           // km/h ammorbiditi
+    var distance by remember(session) { mutableDoubleStateOf(startSec * refSpeedKmh / 3.6) }   // metri percorsi
+    var tilt by remember(session) { mutableFloatStateOf(inclinePct.toFloat()) }                // pendenza "ammorbidita"
+    var speedSmooth by remember(session) { mutableFloatStateOf(0f) }                           // km/h ammorbiditi
     var shown by remember { mutableStateOf(resolveScene(theme, inclinePct.toFloat(), theme)) }
     var prev by remember { mutableStateOf<SceneTheme?>(null) }                        // scena che sta sfumando via
     var mix by remember { mutableFloatStateOf(1f) }                                   // 0..1 dissolvenza verso `shown`
@@ -128,7 +178,7 @@ fun AnimatedRoute(
         AutoLight.on = ctx.getSharedPreferences(AutoLight.PREFS, 0).getBoolean(AutoLight.KEY, true)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(session) {
         var last = 0L
         var acc = 0.0
         var clockAcc = 0.0

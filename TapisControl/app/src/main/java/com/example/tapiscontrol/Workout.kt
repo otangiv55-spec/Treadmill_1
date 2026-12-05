@@ -54,6 +54,7 @@ enum class SceneTheme(
     val label: String, val res: Int, val vpX: Float, val vpY: Float, val focus: Float,
     val xs: Float = 0f, val skyY: Float = 0f, val z0: Float = 2.5f,
     val light: SceneLight = SceneLight.DAY,
+    val proc: ProcTheme? = null,   // non null = scena disegnata (ProcRoute), altrimenti foto
 ) {
     COLLINA_FIORITA("Collina fiorita (giorno)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
     COLLINA_TRAMONTO("Collina al tramonto", R.drawable.bg_collina_tramonto_gold, 0.50f, 0.09f, 0.07f, 0f, 0f, 3.5f, light = SceneLight.DUSK),
@@ -68,6 +69,11 @@ enum class SceneTheme(
     AUTO_COLLINA("Automatico: collina (fiorita → tramonto sopra il 3 %)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
     AUTO_BOSCO("Automatico: bosco (nebbia → tramonto sopra il 5 %)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
     AUTO_MONTAGNA("Automatico: montagna (sentiero → cresta sopra il 10 %)", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
+    PROC_COLLINA("Disegnata: collina e prati", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, proc = ProcTheme.COLLINA),
+    PROC_MONTAGNA("Disegnata: montagna", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, proc = ProcTheme.MONTAGNA),
+    PROC_BOSCO("Disegnata: bosco d'autunno", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, proc = ProcTheme.BOSCO),
+    PROC_LAGO("Disegnata: lago e mare", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, proc = ProcTheme.ACQUA),
+
     AUTO_LAGO("Automatico: lago (giorno → notte sopra il 6 %)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
 }
 

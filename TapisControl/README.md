@@ -364,3 +364,20 @@ La compilazione parte da sola nella scheda Actions.
   la correzione corrente e compare "Registrare questa correzione? SI / NO" (solo con video attivo).
 - Il controllo parte solo a rampa finita e 6 s dopo l'ultimo comando inviato dall'app, per non confondere i propri cambi con quelli del tapis.
 - File modificati: Workout.kt, TapisViewModel.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.51 - Animazione: ogni allenamento riparte da zero
+- Prima il percorso dell'animazione continuava dai metri del giro precedente, mentre la posizione del video (correzioni
+  registrate incluse) ripartiva da zero: le correzioni scattavano nei punti sbagliati. Ora ogni nuovo allenamento azzera
+  il percorso, come fa il video.
+- File modificati: AnimatedRoute.kt, TapisViewModel.kt, WorkoutsUi.kt, RunFullscreen.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.52 - Scene disegnate con persone, foglie e farfalle
+- Tornano le scene disegnate da codice (motore della v0.43: colline, montagna, bosco, lago), con ombre, alberi, nuvole e uccelli.
+- Nuove voci nel menu "Scenario": "Disegnata: ..." (collina e prati, montagna, bosco d'autunno, lago e mare).
+- Animazioni aggiunte: persone che camminano sul bordo della strada e vengono incontro (il passo segue la velocita' del tapis),
+  foglie spinte dal vento a raffiche, farfalle che svolazzano (collina e bosco, di giorno).
+- La luce segue l'ora del telefono (giorno, tramonto, sera) se la luce automatica e' accesa.
+- Le scene fotografiche restano nel menu, sotto "Automatico".
+- File nuovi/modificati: ProcRoute.kt (nuovo), AnimatedRoute.kt, Workout.kt, WorkoutsUi.kt, app/build.gradle.kts, README.md.

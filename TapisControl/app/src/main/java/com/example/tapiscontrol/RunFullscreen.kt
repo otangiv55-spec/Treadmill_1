@@ -86,12 +86,14 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     val message = if (isRoute) routeMsg else p.message
     val adjustPrompt by vm.adjustPrompt.collectAsStateWithLifecycle()
     val adjustNote by vm.adjustNote.collectAsStateWithLifecycle()
+    val sessionId by vm.sessionId.collectAsStateWithLifecycle()
     LaunchedEffect(w.id, w.video.type, w.video.source) { vm.refreshAdjust(w) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when (w.video.type) {
                 VideoType.ANIMATION -> AnimatedRoute(
+                    session = sessionId,
                     speedKmh = speed,
                     inclinePct = live.inclinePct ?: 0.0,
                     playing = playing,

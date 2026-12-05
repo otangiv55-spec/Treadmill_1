@@ -377,7 +377,7 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                     Box {
                         OutlinedButton(onClick = { sceneMenu = true }) { Text("${video.scene.label} ▾") }
                         DropdownMenu(expanded = sceneMenu, onDismissRequest = { sceneMenu = false }) {
-                            SceneTheme.values().filter { it.name.startsWith("AUTO_") }.forEach { sc ->
+                            SceneTheme.values().filter { it.name.startsWith("AUTO_") || it.proc != null }.forEach { sc ->
                                 DropdownMenuItem(
                                     text = { Text(sc.label) },
                                     onClick = {
@@ -589,6 +589,7 @@ fun RunTab(vm: TapisViewModel) {
     var ytError by remember(activeId) { mutableStateOf<String?>(null) }
     val adjustPrompt by vm.adjustPrompt.collectAsStateWithLifecycle()
     val adjustNote by vm.adjustNote.collectAsStateWithLifecycle()
+    val sessionId by vm.sessionId.collectAsStateWithLifecycle()
     val adjustEvents by vm.adjustEvents.collectAsStateWithLifecycle()
     LaunchedEffect(w?.id, w?.video?.type, w?.video?.source) { vm.refreshAdjust(w) }
 
@@ -626,6 +627,7 @@ fun RunTab(vm: TapisViewModel) {
 
             if (w.video.type == VideoType.ANIMATION) {
                 AnimatedRoute(
+                    session = sessionId,
                     speedKmh = speed,
                     inclinePct = live.inclinePct ?: 0.0,
                     playing = playing,
