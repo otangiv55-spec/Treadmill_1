@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -141,6 +142,17 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 val e = ev.getOrNull(idx)
                 runner.setOffsets(e?.speedOff ?: 0.0, e?.inclineOff ?: 0.0)
                 if (e != null) showAdjustNote("Correzione registrata: ${adjustText(e.speedOff, e.inclineOff)}")
+            }
+        }
+
+        // Cambi fatti dalla console del tapis: contano come correzioni manuali (domanda Registrare? Si / No)
+        viewModelScope.launch {
+            ble.consoleChange.collect { c ->
+                val p = runner.progress.value
+                if (p.running && !p.paused) {
+                    runner.onConsoleChange(c.speedKmh, c.inclinePct)
+                    onManualAdjust()
+                }
             }
         }
     }

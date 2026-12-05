@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.UUID
@@ -26,6 +27,9 @@ import kotlin.math.roundToInt
 
 /** Gestione BLE del tapis roulant tramite FTMS. Permessi gia' verificati dall'Activity. */
 @SuppressLint("MissingPermission")
+/** Cambio di velocita' o pendenza fatto dalla console del tapis (valori reali letti dal tapis). */
+data class ConsoleChange(val speedKmh: Double?, val inclinePct: Double?)
+
 class TreadmillBle(private val context: Context) {
 
     data class Found(val name: String, val address: String, val rssi: Int)
@@ -39,6 +43,9 @@ class TreadmillBle(private val context: Context) {
     val connected = MutableStateFlow(false)
     val controlGranted = MutableStateFlow(false)
     val live = MutableStateFlow(LiveData())
+    val consoleChange = MutableSharedFlow<ConsoleChange>(extraBufferCapacity = 16)
+    private var pendSpeed: Double? = null
+    private var pendIncline: Double? = null
     val speedRange = MutableStateFlow<ClosedFloatingPointRange<Double>?>(null)
     val inclineRange = MutableStateFlow<ClosedFloatingPointRange<Double>?>(null)
     val log = MutableStateFlow<List<String>>(emptyList())
@@ -386,6 +393,7 @@ class TreadmillBle(private val context: Context) {
                     // raggiunta e poi cambiata (di solito dalla console del tapis): non la riporto indietro
                     if (diff > 0.4) {
                         wantSpeed = null
+                        pendSpeed = cs
                         addLog("Velocita' cambiata dal tapis ($cs km/h): non la forzo piu'.")
                     }
                 } else if (now - speedSentAt >= 3000) {
@@ -407,6 +415,7 @@ class TreadmillBle(private val context: Context) {
                 } else if (inclineReached) {
                     if (diffI > 0.6) {
                         wantIncline = null
+                        pendIncline = ci
                         addLog("Pendenza cambiata dal tapis ($ci %): non la forzo piu'.")
                     }
                 } else if (now - inclineSentAt >= 3000) {
@@ -417,6 +426,11 @@ class TreadmillBle(private val context: Context) {
                         addLog("Pendenza letta $ci % diversa da quella richiesta ($wi %) dopo 5 tentativi.")
                     }
                 }
+            }
+            if (pendSpeed != null || pendIncline != null) {
+                consoleChange.tryEmit(ConsoleChange(pendSpeed, pendIncline))
+                pendSpeed = null
+                pendIncline = null
             }
             if (wantSpeed != null || wantIncline != null) ensureEnforcer()
         }

@@ -370,6 +370,24 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         inclineOffsetFlow.value = inclineOffset
     }
 
+    @Volatile private var curStep: Step? = null
+
+    /**
+     * Il tapis e' stato regolato dalla sua console: la differenza fra il valore reale e quello dello step
+     * diventa la correzione corrente (cosi' l'app non riporta indietro il cambio).
+     */
+    fun onConsoleChange(speed: Double?, incline: Double?) {
+        val st = curStep ?: return
+        if (speed != null) {
+            speedOffset = round1((speed - st.speedKmh).coerceIn(-5.0, 5.0))
+            speedOffsetFlow.value = speedOffset
+        }
+        if (incline != null) {
+            inclineOffset = roundHalf((incline - st.inclinePct).coerceIn(-8.0, 8.0))
+            inclineOffsetFlow.value = inclineOffset
+        }
+    }
+
     fun adjustSpeed(delta: Double) {
         speedOffset = round1((speedOffset + delta).coerceIn(-5.0, 5.0))
         speedOffsetFlow.value = speedOffset
@@ -439,6 +457,7 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         var firstStep = true   // il primo step applicato parte subito, senza rampa
         while (idx < steps.size) {
             val step = steps[idx]
+            curStep = step
             var tgtSpeed = prevSpeed
             var tgtInc = prevInc
             var jumpedTo: Int? = null

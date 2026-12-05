@@ -348,3 +348,11 @@ La compilazione parte da sola nella scheda Actions.
 - "Avvia dallo step N": se c'e' un video (file o YouTube) parte dal punto corrispondente, cioe' dopo la somma delle durate degli step
   saltati (come gia' avviene per i salti di step durante l'allenamento). Non vale per l'animazione.
 - File modificati: TapisViewModel.kt, app/build.gradle.kts, README.md.
+
+
+## Novita' v0.49 - Cambi fatti dalla console del tapis
+- Se cambi velocita' o pendenza dai pulsanti del tapis (e non dall'app), l'app ora lo riconosce: il valore reale letto dal tapis
+  diventa la correzione corrente, e compare la domanda "Registrare questa correzione? SI / NO" (solo con video attivo).
+  Prima il cambio veniva solo annotato nel log, senza essere registrato.
+- Il rilevamento scatta quando il tapis ha raggiunto il valore richiesto e poi si discosta di oltre 0,4 km/h o 0,6 %.
+- File modificati: TreadmillBle.kt, Workout.kt, TapisViewModel.kt, app/build.gradle.kts, README.md.
