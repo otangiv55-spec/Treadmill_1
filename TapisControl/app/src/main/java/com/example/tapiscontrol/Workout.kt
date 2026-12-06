@@ -43,56 +43,23 @@ enum class VideoType { NONE, LOCAL, YOUTUBE, ANIMATION }
 enum class SceneLight { DAY, DUSK, NIGHT }
 
 /**
- * Scenario fotografico dell'animazione. (vpX, vpY) = punto di fuga del sentiero nella foto (0..1);
- * focus = quale parte della foto resta visibile sugli schermi larghi (0 = in alto, 1 = in basso).
- * Parametri di profondita' per il movimento reale: xs = distanza (m) delle "pareti" laterali (alberi, filari,
- * rocce; 0 = solo il terreno si muove), skyY = fino a che altezza (0..1) il cielo resta fermo,
- * z0 = distanza (m) del punto piu' basso dello schermo (piu' grande = movimento piu' dolce).
- * Le voci AUTO_* scelgono da sole la scena in base alla pendenza (vedi resolveScene).
+ * Scenari disegnati da codice (ProcRoute): collina, montagna, bosco, lago/mare.
+ * La luce (giorno, tramonto, sera) segue l'ora del telefono.
  */
-enum class SceneTheme(
-    val label: String, val res: Int, val vpX: Float, val vpY: Float, val focus: Float,
-    val xs: Float = 0f, val skyY: Float = 0f, val z0: Float = 2.5f,
-    val light: SceneLight = SceneLight.DAY,
-    val proc: ProcTheme? = null,   // non null = scena disegnata (ProcRoute), altrimenti foto
-) {
-    COLLINA_FIORITA("Collina fiorita (giorno)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
-    COLLINA_TRAMONTO("Collina al tramonto", R.drawable.bg_collina_tramonto_gold, 0.50f, 0.09f, 0.07f, 0f, 0f, 3.5f, light = SceneLight.DUSK),
-    BOSCO_NEBBIA("Bosco con nebbia (giorno)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
-    BOSCO_TRAMONTO("Bosco al tramonto", R.drawable.bg_bosco_3_tramonto, 0.55f, 0.45f, 0.50f, 3.0f, 0f, 3.0f, light = SceneLight.DUSK),
-    MONTAGNA_SENTIERO("Montagna: sentiero", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
-    MONTAGNA_CRESTA("Montagna: cresta", R.drawable.bg_montagna_12_estremo, 0.50f, 0.20f, 0.20f, 8.0f, 0.12f),
-    LAGO_GIORNO("Lungolago (giorno)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
-    LAGO_NOTTE("Lago di notte con barca", R.drawable.bg_lago_sera_stellato, 0.55f, 0.40f, 0.45f, 0f, 0f, 9.0f, light = SceneLight.NIGHT),
-
-    // scenari "automatici": la scena cambia (con dissolvenza) in base alla pendenza reale
-    AUTO_COLLINA("Automatico: collina (fiorita → tramonto sopra il 3 %)", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, 0f, 0f, 4.0f),
-    AUTO_BOSCO("Automatico: bosco (nebbia → tramonto sopra il 5 %)", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, 3.0f, 0f, 5.0f),
-    AUTO_MONTAGNA("Automatico: montagna (sentiero → cresta sopra il 10 %)", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, 8.0f, 0.18f),
-    PROC_COLLINA("Disegnata: collina e prati", R.drawable.bg_collina_0_giorno, 0.50f, 0.12f, 0.13f, proc = ProcTheme.COLLINA),
-    PROC_MONTAGNA("Disegnata: montagna", R.drawable.bg_montagna_9_drammatica, 0.52f, 0.30f, 0.30f, proc = ProcTheme.MONTAGNA),
-    PROC_BOSCO("Disegnata: bosco d'autunno", R.drawable.bg_bosco_3_giorno, 0.50f, 0.50f, 0.50f, proc = ProcTheme.BOSCO),
-    PROC_LAGO("Disegnata: lago e mare", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, proc = ProcTheme.ACQUA),
-
-    AUTO_LAGO("Automatico: lago (giorno → notte sopra il 6 %)", R.drawable.bg_lago_6_giorno, 0.47f, 0.22f, 0.16f, 3.0f, 0.25f, 3.5f, light = SceneLight.DUSK),
+enum class SceneTheme(val label: String, val proc: ProcTheme) {
+    COLLINA("Collina e prati", ProcTheme.COLLINA),
+    MONTAGNA("Montagna", ProcTheme.MONTAGNA),
+    BOSCO("Bosco d'autunno", ProcTheme.BOSCO),
+    LAGO("Lago e mare", ProcTheme.ACQUA),
 }
 
-private const val AUTO_HYST = 0.7f   // isteresi (in % di pendenza) per non far "ballare" la scena
-
-private fun pickByIncline(incl: Float, thr: Float, lo: SceneTheme, hi: SceneTheme, cur: SceneTheme): SceneTheme = when {
-    cur == lo && incl > thr + AUTO_HYST -> hi
-    cur == hi && incl < thr - AUTO_HYST -> lo
-    cur == lo || cur == hi -> cur
-    else -> if (incl < thr) lo else hi
-}
-
-/** Scena effettivamente mostrata: per gli scenari normali e' la stessa, per quelli AUTO_* dipende dalla pendenza. */
-fun resolveScene(sc: SceneTheme, inclinePct: Float, current: SceneTheme): SceneTheme = when (sc) {
-    SceneTheme.AUTO_COLLINA -> pickByIncline(inclinePct, 3f, SceneTheme.COLLINA_FIORITA, SceneTheme.COLLINA_TRAMONTO, current)
-    SceneTheme.AUTO_BOSCO -> pickByIncline(inclinePct, 5f, SceneTheme.BOSCO_NEBBIA, SceneTheme.BOSCO_TRAMONTO, current)
-    SceneTheme.AUTO_MONTAGNA -> pickByIncline(inclinePct, 10f, SceneTheme.MONTAGNA_SENTIERO, SceneTheme.MONTAGNA_CRESTA, current)
-    SceneTheme.AUTO_LAGO -> pickByIncline(inclinePct, 6f, SceneTheme.LAGO_GIORNO, SceneTheme.LAGO_NOTTE, current)
-    else -> sc
+/** Nomi salvati dalle versioni con le foto (AUTO_*, COLLINA_*, ...) riportati agli scenari disegnati. */
+fun sceneOf(name: String?): SceneTheme = when {
+    name == null -> SceneTheme.COLLINA
+    name.contains("MONTAGNA") -> SceneTheme.MONTAGNA
+    name.contains("BOSCO") -> SceneTheme.BOSCO
+    name.contains("LAGO") -> SceneTheme.LAGO
+    else -> SceneTheme.COLLINA
 }
 
 private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
@@ -140,7 +107,7 @@ data class VideoRef(
     val type: VideoType = VideoType.NONE,
     val source: String = "",
     val refSpeedKmh: Double = 5.0,
-    val scene: SceneTheme = SceneTheme.AUTO_COLLINA,   // solo per l'animazione fotografica
+    val scene: SceneTheme = SceneTheme.COLLINA,   // solo per l'animazione fotografica
 )
 
 /** C'e' un "video" da mostrare: un file/link oppure l'animazione (che non ha sorgente). */
@@ -224,7 +191,7 @@ class WorkoutStore(ctx: Context) {
                 type = VideoType.valueOf(o.optString("vt", "NONE")),
                 source = o.optString("vs", ""),
                 refSpeedKmh = o.optDouble("vr", 5.0),
-                scene = enumOr(o.optString("sc", ""), SceneTheme.AUTO_COLLINA),
+                scene = sceneOf(o.optString("sc", "")),
             ),
             mode = try {
                 WorkoutMode.valueOf(o.optString("m", "STEPS"))
@@ -283,7 +250,7 @@ class WorkoutStore(ctx: Context) {
         type = try { VideoType.valueOf(prefs.getString("mvt", "NONE") ?: "NONE") } catch (_: Exception) { VideoType.NONE },
         source = prefs.getString("mvs", "") ?: "",
         refSpeedKmh = prefs.getFloat("mvr", 5f).toDouble(),
-        scene = enumOr(prefs.getString("mvsc", ""), SceneTheme.AUTO_COLLINA),
+        scene = sceneOf(prefs.getString("mvsc", "")),
     )
 
     fun saveManualVideo(v: VideoRef) = prefs.edit()

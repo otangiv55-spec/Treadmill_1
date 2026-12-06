@@ -381,3 +381,7 @@ La compilazione parte da sola nella scheda Actions.
 - La luce segue l'ora del telefono (giorno, tramonto, sera) se la luce automatica e' accesa.
 - Le scene fotografiche restano nel menu, sotto "Automatico".
 - File nuovi/modificati: ProcRoute.kt (nuovo), AnimatedRoute.kt, Workout.kt, WorkoutsUi.kt, app/build.gradle.kts, README.md.
+
+## Novita' v0.53 - Solo scene disegnate
+- Rimosse tutte le scene fotografiche e le relative immagini: restano collina, montagna, bosco d'autunno e lago/mare, disegnate da codice.
+- Gli allenamenti salvati con le vecchie scene fotografiche vengono riportati alla scena disegnata più vicina.

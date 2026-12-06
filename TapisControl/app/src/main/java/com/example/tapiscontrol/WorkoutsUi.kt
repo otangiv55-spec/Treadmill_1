@@ -377,7 +377,7 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                     Box {
                         OutlinedButton(onClick = { sceneMenu = true }) { Text("${video.scene.label} ▾") }
                         DropdownMenu(expanded = sceneMenu, onDismissRequest = { sceneMenu = false }) {
-                            SceneTheme.values().filter { it.name.startsWith("AUTO_") || it.proc != null }.forEach { sc ->
+                            SceneTheme.values().forEach { sc ->
                                 DropdownMenuItem(
                                     text = { Text(sc.label) },
                                     onClick = {
