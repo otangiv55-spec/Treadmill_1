@@ -715,14 +715,6 @@ private fun DrawScope.ridge(color: Color, amp: Float, k: Float, shift: Float, ba
 
 // ---------------------------------------------------------------- vita della scena: persone, foglie, farfalle
 
-private class Walker(val spawn: Float, val period: Float, val side: Float, val shirt: Color, val pants: Color)
-
-private val WALKERS = listOf(
-    Walker(0f, 70f, 1f, Color(0xFFD94F3D), Color(0xFF2E3B4E)),
-    Walker(25f, 95f, -1f, Color(0xFF3D7BD9), Color(0xFF3A3A3A)),
-    Walker(60f, 120f, 1f, Color(0xFFF2C14E), Color(0xFF4A5A2E)),
-)
-
 private val LEAF_SEEDS: List<FloatArray> = List(48) { i ->
     val r = Random(1000 + i)
     floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat())
@@ -731,7 +723,7 @@ private val LEAF_SEEDS: List<FloatArray> = List(48) { i ->
 private fun DrawScope.drawLife(
     distance: Double, t: Float, speed: Float, theme: ProcTheme, light: ProcLight, proj: Proj, pal: Pal,
 ) {
-    drawWalkers(distance, speed, proj)
+    drawBirds(t, size.width, size.height, light)
     drawLeaves(t, theme, light)
     if ((theme == ProcTheme.COLLINA || theme == ProcTheme.BOSCO) && light != ProcLight.SERA) {
         drawButterflies(t, size.width, size.height)
@@ -739,33 +731,21 @@ private fun DrawScope.drawLife(
 }
 
 /** Persone che camminano sul bordo della strada, venendo incontro: il passo segue il tapis. */
-private fun DrawScope.drawWalkers(distance: Double, speed: Float, proj: Proj) {
-    val d = distance.toFloat()
-    val f = proj.f
-    for ((i, wk) in WALKERS.withIndex()) {
-        val rel = ((wk.spawn - d) % wk.period + wk.period) % wk.period   // metri alla camera, cala col cammino
-        val zr = Z_NEAR + 1.5f + rel
-        val alpha = (((zr - 3f) / 6f).coerceIn(0f, 1f)) * min(1f, (Z_FAR - zr) / 30f)
-        if (alpha <= 0.01f) continue
-        val x = proj.x(zr, wk.side * (ROAD_HALF + 1.1f))
-        val y = proj.y(zr)
-        val hp = 1.75f * f / zr                     // altezza della persona in pixel
-        if (x < -hp || x > size.width + hp || y < -hp || y > size.height + hp * 0.2f) continue
-        val step = if (speed > 0.5f) sin(d / 0.6f * 2f * PI.toFloat() + i * 1.7f) else 0f
-        val swing = step * hp * 0.14f
-        val body = wk.shirt.copy(alpha = alpha)
-        val legs = wk.pants.copy(alpha = alpha)
-        val skin = Color(0xFFE0B08C).copy(alpha = alpha)
-        val hipY = y - hp * 0.48f
-        val shoulderY = y - hp * 0.80f
-        val headR = hp * 0.075f
-        val lw = max(1.5f, hp * 0.05f)
-        drawLine(legs, Offset(x, hipY), Offset(x + swing, y), strokeWidth = lw, cap = StrokeCap.Round)
-        drawLine(legs, Offset(x, hipY), Offset(x - swing, y), strokeWidth = lw, cap = StrokeCap.Round)
-        drawLine(body, Offset(x, shoulderY), Offset(x, hipY), strokeWidth = hp * 0.17f, cap = StrokeCap.Round)
-        drawLine(body, Offset(x, shoulderY + hp * 0.03f), Offset(x - swing * 0.8f, shoulderY + hp * 0.32f), strokeWidth = hp * 0.05f, cap = StrokeCap.Round)
-        drawLine(body, Offset(x, shoulderY + hp * 0.03f), Offset(x + swing * 0.8f, shoulderY + hp * 0.32f), strokeWidth = hp * 0.05f, cap = StrokeCap.Round)
-        drawCircle(skin, radius = headR, center = Offset(x, shoulderY - headR * 1.3f))
+/** Uno stormo di uccelli che attraversa il cielo, con le ali che battono. */
+private fun DrawScope.drawBirds(t: Float, w: Float, h: Float, light: ProcLight) {
+    if (light == ProcLight.SERA) return
+    val ink = Color(0xFF2B3A4A).copy(alpha = if (light == ProcLight.TRAMONTO) 0.7f else 0.85f)
+    for (i in 0 until 6) {
+        val speed = 26f + 6f * (i % 3)
+        val span = w + 200f
+        val bx = ((i * w * 0.23f + t * speed) % span + span) % span - 100f
+        val by = h * (0.12f + 0.05f * (i % 3) + 0.02f * (i / 3)) + sin(t * 0.7f + i) * h * 0.02f
+        val flap = sin(t * (6f + i * 0.4f) + i * 1.3f)
+        val sw = h * (0.022f + 0.004f * (i % 2))
+        val tip = h * 0.012f * flap
+        val body = Offset(bx, by)
+        drawLine(ink, Offset(bx - sw, by - tip), body, strokeWidth = 2.6f, cap = StrokeCap.Round)
+        drawLine(ink, body, Offset(bx + sw, by - tip), strokeWidth = 2.6f, cap = StrokeCap.Round)
     }
 }
 
@@ -780,8 +760,12 @@ private fun DrawScope.drawLeaves(t: Float, theme: ProcTheme, light: ProcLight) {
     }
     val gust = (0.6f + 0.4f * sin(t * 0.23f) + 0.2f * sin(t * 0.61f + 1f)).coerceAtLeast(0.2f)
     val dim = if (light == ProcLight.SERA) 0.45f else 1f
+    // a raffiche: le foglie compaiono solo nei momenti di vento, poi restano ferme per un po'
+    val calm = 0.5f + 0.5f * sin(t * 0.11f)
+    val amount = ((calm - 0.4f) / 0.35f).coerceIn(0f, 1f)
     for (i in LEAF_SEEDS.indices) {
         val s = LEAF_SEEDS[i]
+        if (s[0] > amount) continue
         val span = w + 40f
         val x0 = s[1] * w + t * w * (0.10f + 0.10f * s[0]) * gust
         val x = (x0 % span + span) % span - 20f

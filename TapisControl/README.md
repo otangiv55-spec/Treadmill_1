@@ -385,3 +385,15 @@ La compilazione parte da sola nella scheda Actions.
 ## Novita' v0.53 - Solo scene disegnate
 - Rimosse tutte le scene fotografiche e le relative immagini: restano collina, montagna, bosco d'autunno e lago/mare, disegnate da codice.
 - Gli allenamenti salvati con le vecchie scene fotografiche vengono riportati alla scena disegnata più vicina.
+
+## Novita' v0.54
+- Le correzioni di velocità e pendenza valgono solo per lo step in cui sono state fatte: lo step successivo riparte dalla sua preimpostazione.
+- Scena disegnata: via le persone che camminavano; uno stormo di uccelli attraversa il cielo; le foglie si alzano a raffiche, non in continuo.
+
+## Novita' v0.55
+- Scena disegnata: via del tutto le persone che camminavano.
+- Correzioni salvate con "Salva": scritte negli step in corso e non più sommate allo scostamento.
+- Pieno schermo con video: i dati compaiono per 4,5 s ogni 10 s, oppure restano visibili col pulsante "Mostra dati".
+
+## Novita' v0.56
+- Pieno schermo in orizzontale per i percorsi video senza step: pulsante "Registra punto qui" nel menu laterale, e avviso in alto quando cambi velocità o pendenza.

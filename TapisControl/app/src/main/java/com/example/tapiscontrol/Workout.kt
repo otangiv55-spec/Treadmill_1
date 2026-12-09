@@ -330,6 +330,7 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
 
     // Correzioni manuali: si sommano a velocita' e pendenza di OGNI step da qui alla fine, cosi' non si perdono.
     @Volatile var speedOffset = 0.0
+    @Volatile private var pendingPatch: Pair<Double, Double>? = null   // correzioni da scrivere negli step in corso
         private set
     @Volatile var inclineOffset = 0.0
         private set
@@ -365,6 +366,15 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         }
     }
 
+    /** Scrive negli step in corso le correzioni appena salvate e azzera gli scostamenti (nessuna somma). */
+    fun commitOffsets(ds: Double, di: Double) {
+        if (job?.isActive != true) return
+        val old = pendingPatch
+        pendingPatch = Pair((old?.first ?: 0.0) + ds, (old?.second ?: 0.0) + di)
+        speedOffset = 0.0; inclineOffset = 0.0
+        speedOffsetFlow.value = 0.0; inclineOffsetFlow.value = 0.0
+    }
+
     fun adjustSpeed(delta: Double) {
         speedOffset = round1((speedOffset + delta).coerceIn(-5.0, 5.0))
         speedOffsetFlow.value = speedOffset
@@ -383,6 +393,7 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         paused = false
         pausedExternally = false
         jumpTarget = null
+        pendingPatch = null
         speedOffset = 0.0
         inclineOffset = 0.0
         speedOffsetFlow.value = 0.0
@@ -408,7 +419,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         progress.value = Progress(message = "Fermato")
     }
 
-    private suspend fun run(steps: List<Step>, maxSpeed: Double, maxIncline: Double, startIndex: Int) {
+    private suspend fun run(initialSteps: List<Step>, maxSpeed: Double, maxIncline: Double, startIndex: Int) {
+        var steps = initialSteps
         val total = steps.sumOf { it.durationSec }
         var elapsedTotal = steps.take(startIndex).sumOf { it.durationSec }
         progress.value = Progress(
@@ -437,19 +449,32 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         while (idx < steps.size) {
             val step = steps[idx]
             curStep = step
+            // ogni step parte dalla sua preimpostazione: una correzione non si trascina nello step successivo
+            speedOffset = 0.0; inclineOffset = 0.0
+            speedOffsetFlow.value = 0.0; inclineOffsetFlow.value = 0.0
             var tgtSpeed = prevSpeed
             var tgtInc = prevInc
             var jumpedTo: Int? = null
 
             var t = 0
             while (t < step.durationSec) {
+                val pp = pendingPatch
+                if (pp != null) {
+                    pendingPatch = null
+                    steps = steps.map {
+                        it.copy(
+                            speedKmh = round1((it.speedKmh + pp.first).coerceIn(1.0, maxSpeed)),
+                            inclinePct = roundHalf((it.inclinePct + pp.second).coerceIn(0.0, maxIncline)),
+                        )
+                    }
+                }
                 val j0 = jumpTarget
                 if (j0 != null) {
                     jumpTarget = null
                     if (j0 in steps.indices) { jumpedTo = j0; break }
                 }
-                tgtSpeed = round1((step.speedKmh + speedOffset).coerceIn(1.0, maxSpeed))
-                tgtInc = roundHalf((step.inclinePct + inclineOffset).coerceIn(0.0, maxIncline))
+                tgtSpeed = round1((steps[idx].speedKmh + speedOffset).coerceIn(1.0, maxSpeed))
+                tgtInc = roundHalf((steps[idx].inclinePct + inclineOffset).coerceIn(0.0, maxIncline))
                 if (!ble.connected.value) {
                     progress.value = Progress(
                         message = "Connessione persa! Il tapis roulant mantiene l'ultima velocita': " +

@@ -137,9 +137,12 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 val ev = adjustEvents.value
                 if (ev.isEmpty()) continue
                 val idx = ev.indexAt(videoPosSec)
-                if (idx == lastAdjustIdx) continue
-                lastAdjustIdx = idx
-                val e = ev.getOrNull(idx)
+                val stepNow = runner.progress.value.stepIndex
+                val key = idx * 1000 + stepNow
+                if (key == lastAdjustIdx) continue
+                lastAdjustIdx = key
+                val e0 = ev.getOrNull(idx)
+                val e = if (e0 != null && e0.sec >= stepStartSec(w, stepNow)) e0 else null
                 runner.setOffsets(e?.speedOff ?: 0.0, e?.inclineOff ?: 0.0)
                 if (e != null) showAdjustNote("Correzione registrata: ${adjustText(e.speedOff, e.inclineOff)}")
             }
@@ -171,6 +174,10 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         noteJob?.cancel()
         noteJob = viewModelScope.launch { delay(5000); adjustNote.value = "" }
     }
+
+    /** Secondo del video in cui inizia lo step indicato (il video e' allineato agli step). */
+    private fun stepStartSec(w: Workout, idx: Int): Int =
+        w.flatSteps().take(idx).sumOf { it.durationSec }
 
     /** Carica le correzioni salvate per l'allenamento + video indicati (vuote se non c'e' un video). */
     fun refreshAdjust(w: Workout?) {
@@ -210,7 +217,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             .sortedBy { it.sec }
         adjustStore.save(adjustKey(w), list)
         adjustEvents.value = list
-        lastAdjustIdx = list.indexAt(videoPosSec)
+        lastAdjustIdx = list.indexAt(videoPosSec) * 1000 + runner.progress.value.stepIndex
         showAdjustNote("Registrato dal minuto ${mmss(p.sec)}: ${adjustText(p.speedOff, p.inclineOff)}")
     }
 
@@ -418,7 +425,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Scrive nell'allenamento le correzioni fatte a mano: somma la differenza a ogni step (nei limiti impostati).
-     * La sessione in corso continua con gli stessi valori; una seconda pressione salva solo le nuove correzioni.
+     * La sessione in corso passa subito ai valori corretti (senza sommarli); una seconda pressione salva solo le nuove correzioni.
      */
     fun saveIntervalOffsets(id: Long) {
         val ds = runner.speedOffset - savedSpeedOffset
@@ -436,8 +443,9 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 })
             })
         }
-        savedSpeedOffset = runner.speedOffset
-        savedInclineOffset = runner.inclineOffset
+        runner.commitOffsets(ds, di)
+        savedSpeedOffset = 0.0
+        savedInclineOffset = 0.0
     }
 
     private fun resetVideoPosition() {

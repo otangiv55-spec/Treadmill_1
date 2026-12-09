@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,6 +90,23 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     val adjustNote by vm.adjustNote.collectAsStateWithLifecycle()
     val sessionId by vm.sessionId.collectAsStateWithLifecycle()
     LaunchedEffect(w.id, w.video.type, w.video.source) { vm.refreshAdjust(w) }
+    // percorsi con video senza step: avviso "registra punto qui" quando cambi velocita' o pendenza
+    val routeSpeed by vm.routeSpeed.collectAsStateWithLifecycle()
+    val routeIncline by vm.routeIncline.collectAsStateWithLifecycle()
+    var routeAlert by remember { mutableStateOf(false) }
+    LaunchedEffect(routeSpeed, routeIncline) {
+        if (isRoute && routeRunning && w.video.active) {
+            routeAlert = true
+            delay(8000)
+            routeAlert = false
+        }
+    }
+    // dati a comparsa: 4,5 s ogni 10 s, oppure sempre visibili se li attivi col pulsante
+    var hudAuto by remember { mutableStateOf(true) }
+    var hudManual by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) { hudAuto = true; delay(4500); hudAuto = false; delay(5500) }
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -136,7 +155,22 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             }
         }
 
-        RunHud(hud, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout), scale = 0.95f, showDistance = true)
+        if (isRoute && running && w.video.active && routeAlert) {
+            Row(
+                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HudChip("Velocità o pendenza cambiate", 14f)
+                BigBtn("Registra punto qui", Modifier.width(200.dp), primary = true) {
+                    vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+                    routeAlert = false
+                }
+            }
+        }
+        if (hudAuto || hudManual) {
+            RunHud(hud, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout), scale = 0.95f, showDistance = true)
+        }
 
         stepAlert?.let {
             StepAlertBanner(it, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).fillMaxWidth(0.5f))
@@ -172,6 +206,12 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     BigBtn("Stop", Modifier.weight(1f)) { if (isRoute) vm.stopRoute() else vm.runner.stop() }
                 }
             }
+            if (isRoute && running && w.video.active) {
+                BigBtn("Registra punto qui", Modifier.fillMaxWidth(), primary = true) {
+                    vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+                }
+            }
+            BigBtn(if (hudManual) "Nascondi dati" else "Mostra dati", Modifier.fillMaxWidth()) { hudManual = !hudManual }
             if (running && !isRoute) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigBtn("⏮ ${(p.stepIndex).coerceAtLeast(1)}", Modifier.weight(1f)) {
