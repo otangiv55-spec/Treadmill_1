@@ -363,6 +363,8 @@ class TreadmillBle(private val context: Context) {
     private var inclineSentAt = 0L
     private var speedTries = 0
     private var inclineTries = 0
+    private var spCand: Double? = null   // velocita' letta dopo un cambio, in attesa di stabilita'
+    private var spCandCount = 0
     private var speedReached = false     // la velocita' richiesta e' gia' stata raggiunta almeno una volta
     private var inclineReached = false
     private var enforcerPosted = false
@@ -386,14 +388,18 @@ class TreadmillBle(private val context: Context) {
             // si ripete solo se il nastro e' in movimento: mai a nastro fermo
             if (ws != null && cs != null && cs > 0.3) {
                 val diff = abs(cs - ws)
-                if (diff <= 0.25) {
+                if (diff <= 0.1 || (!speedReached && diff <= 0.25)) {
                     speedTries = 0
                     speedReached = true
+                    spCand = null; spCandCount = 0
                 } else if (speedReached) {
-                    // raggiunta e poi cambiata (di solito dalla console del tapis): non la riporto indietro
-                    if (diff > 0.4) {
+                    // cambio dalla console (anche a gradini di 0,1 km/h): conta solo se resta stabile per due controlli
+                    val c = spCand
+                    if (c != null && abs(cs - c) <= 0.05) spCandCount++ else { spCand = cs; spCandCount = 1 }
+                    if (spCandCount >= 2) {
                         wantSpeed = null
                         pendSpeed = cs
+                        spCand = null; spCandCount = 0
                         addLog("Velocita' cambiata dal tapis ($cs km/h): non la forzo piu'.")
                     }
                 } else if (now - speedSentAt >= 3000) {

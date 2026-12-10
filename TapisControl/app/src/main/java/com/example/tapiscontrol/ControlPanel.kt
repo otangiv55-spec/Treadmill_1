@@ -68,6 +68,7 @@ fun BoxScope.SidePanel(
     showControls: Boolean,
     onToggle: () -> Unit,
     onExit: () -> Unit,
+    topExtra: @Composable ColumnScope.() -> Unit = {},   // pulsanti sempre visibili sotto "Esci"
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (showControls) {
@@ -86,6 +87,7 @@ fun BoxScope.SidePanel(
                 BigBtn("Nascondi", Modifier.weight(1.25f), height = 40.dp, fontSize = 13.sp, onClick = onToggle)
                 BigBtn("✕ Esci", Modifier.weight(1f), height = 40.dp, fontSize = 13.sp, onClick = onExit)
             }
+            topExtra()
             content()
         }
     } else {
@@ -95,6 +97,7 @@ fun BoxScope.SidePanel(
         ) {
             BigBtn("Comandi", Modifier.width(130.dp), height = 40.dp, fontSize = 14.sp, onClick = onToggle)
             BigBtn("✕ Esci", Modifier.width(130.dp), height = 40.dp, fontSize = 14.sp, onClick = onExit)
+            topExtra()
         }
     }
 }

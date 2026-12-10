@@ -1,5 +1,11 @@
 package com.example.tapiscontrol
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,11 +108,25 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         }
     }
     // dati a comparsa: 4,5 s ogni 10 s, oppure sempre visibili se li attivi col pulsante
-    var hudAuto by remember { mutableStateOf(true) }
+    var autoOn by rememberSaveable { mutableStateOf(false) }
+    var autoEverySec by rememberSaveable { mutableStateOf(15) }   // 10, 15 o 20 secondi
+    var autoShowSec by rememberSaveable { mutableStateOf(5) }     // 4 o 5 secondi
+    var hudAuto by remember { mutableStateOf(false) }
     var hudManual by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) { hudAuto = true; delay(4500); hudAuto = false; delay(5500) }
+    var voiceOn by rememberSaveable { mutableStateOf(false) }
+    val appCtx = LocalContext.current
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> voiceOn = ok }
+    LaunchedEffect(autoOn, autoEverySec, autoShowSec) {
+        hudAuto = false
+        if (!autoOn) return@LaunchedEffect
+        while (true) {
+            hudAuto = true
+            delay(autoShowSec * 1000L)
+            hudAuto = false
+            delay((autoEverySec - autoShowSec) * 1000L)
+        }
     }
+    VoiceCommands(enabled = voiceOn) { cmd -> hudManual = cmd == "show" }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -192,7 +212,17 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             ) { HudChip(note, 14f) }
         }
 
-        SidePanel(showControls, onToggle = { showControls = !showControls }, onExit = onExit) {
+        SidePanel(
+            showControls,
+            onToggle = { showControls = !showControls },
+            onExit = onExit,
+            topExtra = {
+                BigBtn(
+                    if (hudManual) "Nascondi dati" else "Mostra dati",
+                    Modifier.width(130.dp), height = 40.dp, fontSize = 14.sp,
+                ) { hudManual = !hudManual }
+            },
+        ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!running) {
                     BigBtn(
@@ -211,7 +241,24 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
                 }
             }
-            BigBtn(if (hudManual) "Nascondi dati" else "Mostra dati", Modifier.fillMaxWidth()) { hudManual = !hudManual }
+            BigBtn("Comandi vocali: ${if (voiceOn) "attivi" else "spenti"}", Modifier.fillMaxWidth()) {
+                if (voiceOn) {
+                    voiceOn = false
+                } else if (ContextCompat.checkSelfPermission(appCtx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    voiceOn = true
+                } else {
+                    micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+            BigBtn("Dati automatici: ${if (autoOn) "sì" else "no"}", Modifier.fillMaxWidth()) { autoOn = !autoOn }
+            if (autoOn) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BigBtn("Ogni $autoEverySec s", Modifier.weight(1f)) {
+                        autoEverySec = when (autoEverySec) { 10 -> 15; 15 -> 20; else -> 10 }
+                    }
+                    BigBtn("Per $autoShowSec s", Modifier.weight(1f)) { autoShowSec = if (autoShowSec == 4) 5 else 4 }
+                }
+            }
             if (running && !isRoute) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigBtn("⏮ ${(p.stepIndex).coerceAtLeast(1)}", Modifier.weight(1f)) {

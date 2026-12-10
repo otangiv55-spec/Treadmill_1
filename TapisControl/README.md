@@ -397,3 +397,11 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.56
 - Pieno schermo in orizzontale per i percorsi video senza step: pulsante "Registra punto qui" nel menu laterale, e avviso in alto quando cambi velocità o pendenza.
+
+## Novita' v0.57
+- Pieno schermo: comandi vocali "mostra dati" e "chiudi dati" (serve il permesso microfono, si attiva dal pannello laterale).
+- Dati automatici selezionabili: ogni 10, 15 o 20 secondi, per 4 o 5 secondi.
+- Cambio di velocità registrato già da 0,1 km/h, purché resti stabile per circa 4 secondi (cambi a gradini compresi).
+
+## Novita' v0.58
+- Pieno schermo: il pulsante "Mostra dati / Nascondi dati" sta sempre sotto "Esci", anche con il pannello comandi nascosto.
