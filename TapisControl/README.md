@@ -405,3 +405,6 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.58
 - Pieno schermo: il pulsante "Mostra dati / Nascondi dati" sta sempre sotto "Esci", anche con il pannello comandi nascosto.
+
+## Novita' v0.59
+- Correzione di compilazione nei comandi vocali ("mostra dati" / "chiudi dati").

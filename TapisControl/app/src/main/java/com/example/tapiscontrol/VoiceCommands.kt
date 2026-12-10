@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
     val ctx = LocalContext.current
-    val cb by rememberUpdatedState(onCommand)
+    val cbState = rememberUpdatedState(onCommand)
     DisposableEffect(enabled) {
         if (!enabled) return@DisposableEffect onDispose { }
         val recognizer = SpeechRecognizer.createSpeechRecognizer(ctx)
@@ -32,8 +32,8 @@ fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
             val texts = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
             for (t in texts) {
                 val s = t.lowercase()
-                if (s.contains("mostra dati")) { cb("show"); return }
-                if (s.contains("chiudi dati")) { cb("hide"); return }
+                if (s.contains("mostra dati")) { cbState.value("show"); return }
+                if (s.contains("chiudi dati")) { cbState.value("hide"); return }
             }
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
