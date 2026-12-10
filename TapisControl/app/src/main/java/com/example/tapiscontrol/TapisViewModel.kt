@@ -156,6 +156,21 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.running && !p.paused) {
                     runner.onConsoleChange(c.speedKmh, c.inclinePct)
                     onManualAdjust()
+                } else if (routeRunning.value && !routePaused.value) {
+                    // percorso con video senza step: il valore della consolle diventa il target e viene registrato
+                    val w = workouts.value.firstOrNull { it.id == activeId.value }
+                    if (w != null && w.mode == WorkoutMode.ROUTE) {
+                        c.speedKmh?.let {
+                            routeSpeed.value = ((it * 10).roundToInt() / 10.0).coerceIn(1.0, maxSpeed.value)
+                            lastProfileSpeed = routeSpeed.value
+                            speedSlewing = false
+                        }
+                        c.inclinePct?.let {
+                            routeIncline.value = roundIncline(it).coerceIn(0.0, maxIncline.value)
+                            lastProfileIncline = routeIncline.value
+                        }
+                        autoRecordRoutePoint()
+                    }
                 }
             }
         }

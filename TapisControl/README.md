@@ -412,3 +412,6 @@ La compilazione parte da sola nella scheda Actions.
 ## Novita' v0.60
 - Comando vocale "nascondi dati" accettato insieme a "chiudi dati".
 - Registrazione dei cambi dalla console e dai manici: velocità da 0,1 km/h e pendenza da 0,5 %, dopo circa 3 secondi di valore stabile.
+
+## Novita' v0.61
+- Percorsi con video senza step: i cambi di velocità e pendenza fatti dalla consolle o dai manici vengono registrati come punti del percorso.
