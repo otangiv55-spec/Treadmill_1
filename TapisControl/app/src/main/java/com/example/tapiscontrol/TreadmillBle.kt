@@ -419,7 +419,7 @@ class TreadmillBle(private val context: Context) {
                     inclineTries = 0
                     inclineReached = true
                 } else if (inclineReached) {
-                    if (diffI > 0.6) {
+                    if (diffI > 0.4) {
                         wantIncline = null
                         pendIncline = ci
                         addLog("Pendenza cambiata dal tapis ($ci %): non la forzo piu'.")

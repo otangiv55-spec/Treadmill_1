@@ -33,7 +33,7 @@ fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
             for (t in texts) {
                 val s = t.lowercase()
                 if (s.contains("mostra dati")) { cbState.value("show"); return }
-                if (s.contains("chiudi dati")) { cbState.value("hide"); return }
+                if (s.contains("chiudi dati") || s.contains("nascondi dati")) { cbState.value("hide"); return }
             }
         }
         recognizer.setRecognitionListener(object : RecognitionListener {

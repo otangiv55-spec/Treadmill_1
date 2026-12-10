@@ -555,8 +555,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                     val ls = ble.live.value.speedKmh
                     val li = ble.live.value.inclinePct
                     if (ls != null && ls > 0.3) {
-                        val spMis = abs(ls - sentSpeed!!) > 0.5
-                        val incMis = li != null && abs(li - sentInc!!) > 1.0
+                        val spMis = abs(ls - sentSpeed!!) > 0.1
+                        val incMis = li != null && abs(li - sentInc!!) > 0.4
                         if (spMis || incMis) mismatchTicks++ else mismatchTicks = 0
                         if (mismatchTicks >= 3) {
                             mismatchTicks = 0
