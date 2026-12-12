@@ -452,6 +452,10 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         val base = w.flatSteps()
         if (w.video.type != VideoType.LOCAL || w.video.source.isBlank()) return base
         val dur = videoDurationSec(w.video.source) ?: return base
+        // allenamento senza step: un unico step della durata del video, alla velocita' di riferimento del video
+        if (base.isEmpty()) {
+            return if (dur > 0) listOf(Step(durationSec = dur, speedKmh = w.video.refSpeedKmh, inclinePct = 0.0)) else base
+        }
         val total = base.sumOf { it.durationSec }
         if (total <= 0 || dur <= 0 || kotlin.math.abs(dur - total) < 5) return base
         val k = dur.toDouble() / total

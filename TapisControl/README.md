@@ -423,3 +423,6 @@ La compilazione parte da sola nella scheda Actions.
 ## Novita' v0.63
 - "Comandi vocali" è di nuovo un interruttore: attivo solo se selezionato, esclude i dati automatici.
 - Allenamenti a step con video locale: gli step vengono scalati perché la durata coincida con quella del video (letta dal file).
+
+## Novita' v0.64
+- Allenamento con video locale senza step: l'app crea un unico step della durata del video, alla velocità di riferimento del video.
