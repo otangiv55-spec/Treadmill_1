@@ -113,9 +113,12 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     var autoShowSec by rememberSaveable { mutableStateOf(5) }     // 4 o 5 secondi
     var hudAuto by remember { mutableStateOf(false) }
     var hudManual by rememberSaveable { mutableStateOf(false) }
-    var voiceOn by rememberSaveable { mutableStateOf(false) }
+    var voiceOn by rememberSaveable { mutableStateOf(false) }  // microfono attivo solo con "Comandi vocali" selezionato
     val appCtx = LocalContext.current
-    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> voiceOn = ok }
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        voiceOn = ok
+        if (ok) autoOn = false
+    }
     LaunchedEffect(autoOn, autoEverySec, autoShowSec) {
         hudAuto = false
         if (!autoOn) return@LaunchedEffect
@@ -126,7 +129,21 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             delay((autoEverySec - autoShowSec) * 1000L)
         }
     }
-    VoiceCommands(enabled = voiceOn) { cmd -> hudManual = cmd == "show" }
+    VoiceCommands(enabled = voiceOn) { cmd ->
+        when {
+            cmd == "show" -> hudManual = true
+            cmd == "hide" -> hudManual = false
+            cmd == "record" -> if (isRoute && running && w.video.active) vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+            cmd.startsWith("speed:") -> {
+                val d = cmd.removePrefix("speed:").toDoubleOrNull() ?: 0.0
+                if (isRoute) vm.routeAdjustSpeed(d) else vm.adjustIntervalSpeed(d)
+            }
+            cmd.startsWith("incline:") -> {
+                val d = cmd.removePrefix("incline:").toDoubleOrNull() ?: 0.0
+                if (isRoute) vm.routeAdjustIncline(d) else vm.adjustIntervalIncline(d)
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -241,16 +258,21 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
                 }
             }
-            BigBtn("Comandi vocali: ${if (voiceOn) "attivi" else "spenti"}", Modifier.fillMaxWidth()) {
+            BigBtn("Comandi vocali: ${if (voiceOn) "sì" else "no"}", Modifier.fillMaxWidth()) {
                 if (voiceOn) {
                     voiceOn = false
                 } else if (ContextCompat.checkSelfPermission(appCtx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     voiceOn = true
+                    autoOn = false
                 } else {
                     micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
-            BigBtn("Dati automatici: ${if (autoOn) "sì" else "no"}", Modifier.fillMaxWidth()) { autoOn = !autoOn }
+            BigBtn("Dati automatici: ${if (autoOn) "sì" else "no"}", Modifier.fillMaxWidth()) {
+                autoOn = !autoOn
+                if (autoOn) voiceOn = false
+                hudManual = false
+            }
             if (autoOn) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigBtn("Ogni $autoEverySec s", Modifier.weight(1f)) {

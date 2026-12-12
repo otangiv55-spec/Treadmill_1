@@ -417,7 +417,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             resetVideoPosition()
             // Partenza da uno step intermedio: il video parte dal punto corrispondente (stesso tempo dell'allenamento)
             if (fromStep > 0 && w.video.active && w.video.type != VideoType.ANIMATION) {
-                val skip = w.flatSteps().take(fromStep).sumOf { it.durationSec }.toDouble()
+                val skip = alignStepsToVideo(w).take(fromStep).sumOf { it.durationSec }.toDouble()
                 if (skip > 0.0) {
                     videoPosSec = skip
                     videoPos.value = skip
@@ -426,9 +426,36 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             }
             savedSpeedOffset = 0.0
             savedInclineOffset = 0.0
-            runner.start(w.flatSteps(), maxSpeed.value, maxIncline.value, fromStep)
+            val steps = alignStepsToVideo(w)
+            runner.start(steps, maxSpeed.value, maxIncline.value, fromStep)
             startStep.value = 0
         }
+    }
+
+    /** Durata del video locale in secondi, letta dai metadati del file (null se non disponibile). */
+    private fun videoDurationSec(source: String): Int? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            if (source.startsWith("/")) r.setDataSource(source)
+            else r.setDataSource(getApplication(), android.net.Uri.parse(source))
+            r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()?.let { (it / 1000L).toInt() }
+        } catch (e: Exception) {
+            null
+        } finally {
+            r.release()
+        }
+    }
+
+    /** Con un video locale, gli step vengono scalati perche' la somma coincida con la durata del video. */
+    private fun alignStepsToVideo(w: Workout): List<Step> {
+        val base = w.flatSteps()
+        if (w.video.type != VideoType.LOCAL || w.video.source.isBlank()) return base
+        val dur = videoDurationSec(w.video.source) ?: return base
+        val total = base.sumOf { it.durationSec }
+        if (total <= 0 || dur <= 0 || kotlin.math.abs(dur - total) < 5) return base
+        val k = dur.toDouble() / total
+        return base.map { it.copy(durationSec = kotlin.math.max(1, (it.durationSec * k).roundToInt())) }
     }
 
     // correzioni manuali durante un allenamento a intervalli

@@ -415,3 +415,11 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.61
 - Percorsi con video senza step: i cambi di velocità e pendenza fatti dalla consolle o dai manici vengono registrati come punti del percorso.
+
+## Novita' v0.62
+- Microfono sempre attivo a schermo intero; con i dati automatici il microfono si spegne (uno dei due alla volta).
+- Comandi vocali: "velocità più 0,2" / "velocità meno 0,5" (default 0,1), "pendenza più" / "pendenza meno" (1 %), "registra" per il punto del percorso, "mostra dati" / "nascondi dati".
+
+## Novita' v0.63
+- "Comandi vocali" è di nuovo un interruttore: attivo solo se selezionato, esclude i dati automatici.
+- Allenamenti a step con video locale: gli step vengono scalati perché la durata coincida con quella del video (letta dal file).
