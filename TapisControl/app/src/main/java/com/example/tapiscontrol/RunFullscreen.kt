@@ -129,11 +129,29 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             delay((autoEverySec - autoShowSec) * 1000L)
         }
     }
-    VoiceCommands(enabled = voiceOn) { cmd ->
+    VoiceCommands(enabled = voiceOn && !autoOn) { cmd ->
         when {
             cmd == "show" -> hudManual = true
             cmd == "hide" -> hudManual = false
-            cmd == "record" -> if (isRoute && running && w.video.active) vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+            cmd == "show_controls" -> showControls = true
+            cmd == "hide_controls" -> showControls = false
+            cmd == "start" -> if (!running) { if (isRoute) vm.startRoute(w.id) else vm.startWorkout(w.id) }
+            cmd == "pause" -> if (running && !paused) { if (isRoute) vm.routePauseResume() else vm.runner.pauseResume() }
+            cmd == "resume" -> if (running && paused) { if (isRoute) vm.routePauseResume() else vm.runner.pauseResume() }
+            cmd == "stop" -> if (running) { if (isRoute) vm.stopRoute() else vm.runner.stop() }
+            cmd == "exit" -> onExit()
+            cmd == "yes" -> when {
+                adjustPrompt != null -> vm.answerAdjust(true)
+                routeAlert -> { vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed); routeAlert = false }
+            }
+            cmd == "no" -> when {
+                adjustPrompt != null -> vm.answerAdjust(false)
+                routeAlert -> routeAlert = false
+            }
+            cmd == "record" -> when {
+                adjustPrompt != null -> vm.answerAdjust(true)
+                isRoute && running && w.video.active -> { vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed); routeAlert = false }
+            }
             cmd.startsWith("speed:") -> {
                 val d = cmd.removePrefix("speed:").toDoubleOrNull() ?: 0.0
                 if (isRoute) vm.routeAdjustSpeed(d) else vm.adjustIntervalSpeed(d)
@@ -142,6 +160,18 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                 val d = cmd.removePrefix("incline:").toDoubleOrNull() ?: 0.0
                 if (isRoute) vm.routeAdjustIncline(d) else vm.adjustIntervalIncline(d)
             }
+        }
+    }
+    val alignNote by vm.alignNote.collectAsStateWithLifecycle()
+    alignNote?.let {
+        Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 8.dp)) {
+            HudChip(it, 12f)
+        }
+    }
+    // icona fissa: microfono acceso = chip sempre visibile in alto a sinistra
+    if (voiceOn && !autoOn) {
+        Box(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(8.dp)) {
+            HudChip("🎙 Comandi vocali attivi", 12f)
         }
     }
 

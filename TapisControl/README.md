@@ -426,3 +426,11 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.64
 - Allenamento con video locale senza step: l'app crea un unico step della durata del video, alla velocità di riferimento del video.
+
+## Novita' v0.65
+- Comandi vocali a schermo intero: "avvia", "pausa", "riprendi", "stop", "esci", "mostra comandi", "chiudi comandi", "sì", "no", "registra".
+- "sì" e "no" rispondono all'avviso "Registrare punto?" e all'avviso "Registra punto qui"; "registra" conferma.
+- Chip fisso "Comandi vocali attivi" in alto a sinistra quando il microfono è acceso; ascolto più rapido.
+
+## Novita' v0.66
+- A schermo intero compare un avviso con la durata letta dal video (o "Durata video non letta"), per capire se l'allineamento è avvenuto.

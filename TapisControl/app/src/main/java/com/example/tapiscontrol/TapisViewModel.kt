@@ -432,6 +432,9 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Messaggio sull'allineamento video-allenamento, mostrato a schermo intero. */
+    val alignNote = MutableStateFlow<String?>(null)
+
     /** Durata del video locale in secondi, letta dai metadati del file (null se non disponibile). */
     private fun videoDurationSec(source: String): Int? {
         val r = android.media.MediaMetadataRetriever()
@@ -450,8 +453,16 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     /** Con un video locale, gli step vengono scalati perche' la somma coincida con la durata del video. */
     private fun alignStepsToVideo(w: Workout): List<Step> {
         val base = w.flatSteps()
-        if (w.video.type != VideoType.LOCAL || w.video.source.isBlank()) return base
-        val dur = videoDurationSec(w.video.source) ?: return base
+        if (w.video.type != VideoType.LOCAL || w.video.source.isBlank()) {
+            alignNote.value = null
+            return base
+        }
+        val dur = videoDurationSec(w.video.source)
+        if (dur == null) {
+            alignNote.value = "Durata video non letta: allenamento non allineato"
+            return base
+        }
+        alignNote.value = "Video ${dur / 60} min ${dur % 60} s: allenamento allineato"
         // allenamento senza step: un unico step della durata del video, alla velocita' di riferimento del video
         if (base.isEmpty()) {
             return if (dur > 0) listOf(Step(durationSec = dur, speedKmh = w.video.refSpeedKmh, inclinePct = 0.0)) else base
