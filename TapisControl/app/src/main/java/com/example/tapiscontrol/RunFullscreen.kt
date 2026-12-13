@@ -162,6 +162,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             }
         }
     }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
     val alignNote by vm.alignNote.collectAsStateWithLifecycle()
     alignNote?.let {
         Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 8.dp)) {
@@ -175,7 +176,6 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when (w.video.type) {
                 VideoType.ANIMATION -> AnimatedRoute(
