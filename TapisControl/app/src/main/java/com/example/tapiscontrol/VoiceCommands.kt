@@ -29,17 +29,26 @@ fun parseVoiceCommand(text: String): String? {
     if (tokens.contains("avvia")) return "start"
     if (tokens.contains("stop")) return "stop"
     if (tokens.contains("esci")) return "exit"
-    if (tokens.contains("registra")) return "record"
+    if (tokens.any { it.startsWith("registr") }) return "record"
     if (tokens.contains("sì") || tokens.contains("si")) return "yes"
     if (tokens.contains("no")) return "no"
-    Regex("velocit[aà'\\s]*\\s*(pi[uù]|meno)(?:\\s+([0-9]+(?:[.,][0-9]+)?))?").find(s)?.let { m ->
+    val words = mapOf("uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
+        "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "mezzo" to 0.5)
+    fun numAfter(m: MatchResult): Double? {
+        val raw = m.groupValues[2]
+        if (raw.isNotEmpty()) return raw.replace(',', '.').toDoubleOrNull()
+        val w = m.groupValues.getOrNull(3)?.takeIf { it.isNotEmpty() } ?: return null
+        return words[w]
+    }
+    Regex("velocit[aà'\\s]*\\s*(pi[uù]|meno)(?:\\s+([0-9]+(?:[.,][0-9]+)?)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo))?").find(s)?.let { m ->
         val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
-        val value = m.groupValues[2].replace(',', '.').toDoubleOrNull() ?: 0.1
+        val value = numAfter(m) ?: 0.1
         return "speed:$sign$value"
     }
-    Regex("pendenza\\s*(pi[uù]|meno)").find(s)?.let { m ->
+    Regex("pendenza\\s*(pi[uù]|meno)(?:\\s+([0-9]+)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
         val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
-        return "incline:${sign}1.0"
+        val value = numAfter(m) ?: 1.0
+        return "incline:$sign$value"
     }
     return null
 }
@@ -56,7 +65,7 @@ fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 800L)
         }
@@ -78,7 +87,7 @@ fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) { handle(results); handler.postDelayed({ listen() }, 150) }
-            override fun onPartialResults(partialResults: Bundle?) { handle(partialResults) }
+            override fun onPartialResults(partialResults: Bundle?) {}
             override fun onError(error: Int) {
                 val busy = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                 handler.postDelayed({ listen() }, if (busy) 1200L else 400L)

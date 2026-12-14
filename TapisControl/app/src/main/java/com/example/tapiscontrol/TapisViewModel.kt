@@ -514,6 +514,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- percorso virtuale
     fun startRoute(id: Long) {
+        alignNote.value = "Percorso: segue la posizione del video"
         if (routeJob?.isActive == true || runner.progress.value.running) return
         val w = workouts.value.firstOrNull { it.id == id } ?: return
         activeId.value = id

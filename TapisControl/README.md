@@ -434,3 +434,8 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.66
 - A schermo intero compare un avviso con la durata letta dal video (o "Durata video non letta"), per capire se l'allineamento è avvenuto.
+
+## Novita' v0.68
+- Comandi vocali solo sui risultati finali (niente più esecuzioni ripetute); "pendenza più 3" sale di 3 %; numeri in parola (uno, due, tre...).
+- Percorso video: avviso "Registrare punto? Sì / No" al centro dello schermo quando cambi velocità o pendenza; "Registra" e "Sì/No" a voce.
+- Percorso video: nota in alto che il percorso segue la posizione del video.

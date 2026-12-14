@@ -223,15 +223,17 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         }
 
         if (isRoute && running && w.video.active && routeAlert) {
-            Row(
-                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                Modifier.align(Alignment.Center).background(Color(0xDD000000)).padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HudChip("Velocità o pendenza cambiate", 14f)
-                BigBtn("Registra punto qui", Modifier.width(200.dp), primary = true) {
-                    vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
-                    routeAlert = false
+                HudChip("Registrare punto? (Sì / No)", 16f, bold = true)
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BigBtn("Sì", Modifier.width(140.dp), primary = true) {
+                        vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+                        routeAlert = false
+                    }
+                    BigBtn("No", Modifier.width(140.dp)) { routeAlert = false }
                 }
             }
         }
