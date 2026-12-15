@@ -445,3 +445,6 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.70
 - Nella scheda Allenamenti, sotto il nome di ogni allenamento con video locale compare il nome del file video.
+
+## Novita' v0.71
+- Nella modifica dell'allenamento, il campo video mostra il nome del file scelto.

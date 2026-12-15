@@ -394,7 +394,11 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                 }
                 VideoType.LOCAL -> {
                     OutlinedButton(onClick = { picker.launch(arrayOf("video/*")) }) { Text("Scegli file video") }
-                    Text(if (video.source.isEmpty()) "Nessun file scelto" else "File scelto ✓")
+                    Text(
+                        if (video.source.isEmpty()) "Nessun file scelto"
+                        else if (video.type == VideoType.LOCAL) "File scelto ✓: 🎬 " + videoFileName(video.source)
+                        else "File scelto ✓"
+                    )
                 }
                 VideoType.YOUTUBE -> {
                     OutlinedTextField(
