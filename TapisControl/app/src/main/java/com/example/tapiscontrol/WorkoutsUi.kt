@@ -92,6 +92,9 @@ fun WorkoutList(vm: TapisViewModel, workouts: List<Workout>, onGoRun: () -> Unit
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(w.name, style = MaterialTheme.typography.titleMedium)
+                    if (w.video.type == VideoType.LOCAL && w.video.source.isNotBlank()) {
+                        Text("🎬 " + videoFileName(w.video.source), style = MaterialTheme.typography.bodySmall)
+                    }
                     val video = when (w.video.type) {
                         VideoType.NONE -> ""
                         VideoType.LOCAL -> " · video file"
@@ -917,3 +920,8 @@ fun ImportDialog(vm: TapisViewModel, onDismiss: () -> Unit) {
         dismissButton = { if (!done) TextButton(onClick = onDismiss) { Text("Annulla") } },
     )
 }
+
+/** Nome del file video (ultimo pezzo del percorso o dell'URI). */
+fun videoFileName(src: String): String =
+    android.net.Uri.parse(src).lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+        ?: src.substringAfterLast('/')

@@ -439,3 +439,9 @@ La compilazione parte da sola nella scheda Actions.
 - Comandi vocali solo sui risultati finali (niente più esecuzioni ripetute); "pendenza più 3" sale di 3 %; numeri in parola (uno, due, tre...).
 - Percorso video: avviso "Registrare punto? Sì / No" al centro dello schermo quando cambi velocità o pendenza; "Registra" e "Sì/No" a voce.
 - Percorso video: nota in alto che il percorso segue la posizione del video.
+
+## Novita' v0.69
+- A schermo intero con video compare in basso a sinistra il nome del file video in riproduzione.
+
+## Novita' v0.70
+- Nella scheda Allenamenti, sotto il nome di ogni allenamento con video locale compare il nome del file video.

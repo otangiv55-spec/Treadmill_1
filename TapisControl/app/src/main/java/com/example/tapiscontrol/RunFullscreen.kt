@@ -163,6 +163,16 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // nome del file video in corso, in basso a sinistra
+    if (w.video.active && w.video.source.isNotBlank()) {
+        val fileName = remember(w.video.source) {
+            val src = w.video.source
+            android.net.Uri.parse(src).lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: src.substringAfterLast('/')
+        }
+        Box(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.displayCutout).padding(8.dp)) {
+            HudChip("🎬 $fileName", 12f)
+        }
+    }
     val alignNote by vm.alignNote.collectAsStateWithLifecycle()
     alignNote?.let {
         Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 8.dp)) {
