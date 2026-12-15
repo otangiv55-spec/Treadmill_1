@@ -448,3 +448,6 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.71
 - Nella modifica dell'allenamento, il campo video mostra il nome del file scelto.
+
+## Novita' v0.72
+- Il nome del video viene letto dal sistema (non dal numero interno del file), così compare il nome reale del file.

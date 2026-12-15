@@ -93,7 +93,7 @@ fun WorkoutList(vm: TapisViewModel, workouts: List<Workout>, onGoRun: () -> Unit
                 Column(Modifier.padding(12.dp)) {
                     Text(w.name, style = MaterialTheme.typography.titleMedium)
                     if (w.video.type == VideoType.LOCAL && w.video.source.isNotBlank()) {
-                        Text("🎬 " + videoFileName(w.video.source), style = MaterialTheme.typography.bodySmall)
+                        Text("🎬 " + videoFileName(ctx, w.video.source), style = MaterialTheme.typography.bodySmall)
                     }
                     val video = when (w.video.type) {
                         VideoType.NONE -> ""
@@ -396,7 +396,7 @@ fun VideoCard(video: VideoRef, key: Any, onChange: (VideoRef) -> Unit) {
                     OutlinedButton(onClick = { picker.launch(arrayOf("video/*")) }) { Text("Scegli file video") }
                     Text(
                         if (video.source.isEmpty()) "Nessun file scelto"
-                        else if (video.type == VideoType.LOCAL) "File scelto ✓: 🎬 " + videoFileName(video.source)
+                        else if (video.type == VideoType.LOCAL) "File scelto ✓: 🎬 " + videoFileName(ctx, video.source)
                         else "File scelto ✓"
                     )
                 }
@@ -926,6 +926,19 @@ fun ImportDialog(vm: TapisViewModel, onDismiss: () -> Unit) {
 }
 
 /** Nome del file video (ultimo pezzo del percorso o dell'URI). */
-fun videoFileName(src: String): String =
-    android.net.Uri.parse(src).lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+fun videoFileName(ctx: Context, src: String): String {
+    val uri = android.net.Uri.parse(src)
+    if (uri.scheme == "content") {
+        try {
+            ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val n = c.getString(0)
+                    if (!n.isNullOrBlank()) return n
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
         ?: src.substringAfterLast('/')
+}
