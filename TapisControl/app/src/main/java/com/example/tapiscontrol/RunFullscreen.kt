@@ -398,11 +398,11 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                 }
             }
         }
-    }
-    // conferma visiva sopra a tutto (dopo il video)
+    // conferma visiva sopra a tutto (dentro il riquadro, dopo il video)
     if (voiceFb.isNotEmpty()) {
         Box(Modifier.align(Alignment.Center)) {
             HudChip(voiceFb, when { voiceFb == "✅" -> 110f; voiceFb.startsWith("✅") -> 48f; else -> 18f }, bold = true)
         }
+    }
     }
 }

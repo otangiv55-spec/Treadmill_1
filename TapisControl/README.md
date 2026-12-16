@@ -467,3 +467,6 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.76
 - Il segno di conferma del comando vocale (✅ o testo grigio) ora compare sopra il video.
+
+## Novita' v0.77
+- Correzione di compilazione: il segno di conferma del comando vocale è dentro il riquadro dello schermo intero.
