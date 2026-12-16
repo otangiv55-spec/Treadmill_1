@@ -464,3 +464,6 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.75
 - Ripartenza dopo pausa graduale: la velocita' sale in circa 1 minuto (negli intervalli) e, nel percorso video, da 1 km/h con +0,2 km/h ogni 3 secondi fino alla velocita' scelta.
+
+## Novita' v0.76
+- Il segno di conferma del comando vocale (✅ o testo grigio) ora compare sopra il video.

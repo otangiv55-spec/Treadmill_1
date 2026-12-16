@@ -194,11 +194,6 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             HudChip(it, 12f)
         }
     }
-    if (voiceFb.isNotEmpty()) {
-        Box(Modifier.align(Alignment.Center)) {
-            HudChip(voiceFb, when { voiceFb == "✅" -> 110f; voiceFb.startsWith("✅") -> 48f; else -> 18f }, bold = true)
-        }
-    }
     // icona fissa: microfono acceso = chip sempre visibile in alto a sinistra
     if (voiceOn && !autoOn) {
         Box(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(8.dp)) {
@@ -402,6 +397,12 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     BigBtn("+1", Modifier.weight(1f)) { if (isRoute) vm.routeAdjustIncline(1.0) else vm.adjustIntervalIncline(1.0) }
                 }
             }
+        }
+    }
+    // conferma visiva sopra a tutto (dopo il video)
+    if (voiceFb.isNotEmpty()) {
+        Box(Modifier.align(Alignment.Center)) {
+            HudChip(voiceFb, when { voiceFb == "✅" -> 110f; voiceFb.startsWith("✅") -> 48f; else -> 18f }, bold = true)
         }
     }
 }
