@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.tapiscontrol"
         minSdk = 26
         targetSdk = 35
-        versionCode = 72
-        versionName = "0.72"
+        versionCode = 74
+        versionName = "0.74"
     }
 
     signingConfigs {

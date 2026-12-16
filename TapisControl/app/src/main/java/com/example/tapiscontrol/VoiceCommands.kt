@@ -29,7 +29,6 @@ fun parseVoiceCommand(text: String): String? {
     if (tokens.contains("avvia")) return "start"
     if (tokens.contains("stop")) return "stop"
     if (tokens.contains("esci")) return "exit"
-    if (tokens.any { it.startsWith("registr") }) return "record"
     if (tokens.contains("sì") || tokens.contains("si")) return "yes"
     if (tokens.contains("no")) return "no"
     val words = mapOf("uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
@@ -45,6 +44,14 @@ fun parseVoiceCommand(text: String): String? {
         val value = numAfter(m) ?: 0.1
         return "speed:$sign$value"
     }
+    val numWords = mapOf("zero" to 0.0, "uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
+        "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "undici" to 11.0, "dodici" to 12.0)
+    // velocità assoluta in km/h: "velocità 4", "velocità 4 punto 1", "velocità quattro virgola cinque"
+    Regex("velocit[aà'\\s]*\\s*(\\d+(?:[.,]\\d+)?|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?:\\s+(?:punto|virgola)\\s+(\\d|uno|due|tre|quattro|cinque|sei|sette|otto|nove))?").find(s)?.let { m ->
+        val whole = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: numWords[m.groupValues[1]] ?: return@let
+        val frac = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { g -> g.toDoubleOrNull() ?: numWords[g] } ?: 0.0
+        return "setspeed:" + (whole + frac / 10.0)
+    }
     Regex("pendenza\\s*(pi[uù]|meno)(?:\\s+([0-9]+)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
         val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
         val value = numAfter(m) ?: 1.0
@@ -55,9 +62,10 @@ fun parseVoiceCommand(text: String): String? {
 
 /** Ascolto continuo in italiano: riparte subito dopo ogni risultato o errore. Richiede il permesso microfono. */
 @Composable
-fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
+fun VoiceCommands(enabled: Boolean, onUnknown: (String) -> Unit = {}, onCommand: (String) -> Unit) {
     val ctx = LocalContext.current
     val cbState = rememberUpdatedState(onCommand)
+    val unknownState = rememberUpdatedState(onUnknown)
     DisposableEffect(enabled) {
         if (!enabled) return@DisposableEffect onDispose { }
         val recognizer = SpeechRecognizer.createSpeechRecognizer(ctx)
@@ -65,29 +73,37 @@ fun VoiceCommands(enabled: Boolean, onCommand: (String) -> Unit) {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 800L)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
         }
         var active = true
         var lastCmd: String? = null
         var lastAt = 0L
         fun listen() { if (active) recognizer.startListening(intent) }
-        fun handle(b: Bundle?) {
+        // comandi di una sola parola: eseguiti subito anche dai risultati parziali (meno ritardo)
+        val instant = setOf("show", "hide", "show_controls", "hide_controls", "start", "pause", "resume", "stop", "exit", "yes", "no")
+        fun fire(cmd: String): Boolean {
+            val now = System.currentTimeMillis()
+            // stesso comando ripetuto nei risultati parziali e finali: lo esegue una volta sola
+            if (cmd == lastCmd && now - lastAt < 1500) return true
+            lastCmd = cmd; lastAt = now
+            cbState.value(cmd)
+            return true
+        }
+        fun handle(b: Bundle?, final: Boolean) {
             val texts = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
             for (t in texts) {
                 val cmd = parseVoiceCommand(t) ?: continue
-                val now = System.currentTimeMillis()
-                // stesso comando ripetuto nei risultati parziali: lo esegue una volta sola
-                if (cmd == lastCmd && now - lastAt < 1500) return
-                lastCmd = cmd; lastAt = now
-                cbState.value(cmd)
+                if (!final && cmd !in instant) continue
+                fire(cmd)
                 return
             }
+            if (final && texts.isNotEmpty()) unknownState.value(texts[0])
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(results: Bundle?) { handle(results); handler.postDelayed({ listen() }, 150) }
-            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onResults(results: Bundle?) { handle(results, true); handler.postDelayed({ listen() }, 150) }
+            override fun onPartialResults(partialResults: Bundle?) { handle(partialResults, false) }
             override fun onError(error: Int) {
                 val busy = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                 handler.postDelayed({ listen() }, if (busy) 1200L else 400L)

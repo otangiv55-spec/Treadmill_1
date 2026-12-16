@@ -451,3 +451,13 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.72
 - Il nome del video viene letto dal sistema (non dal numero interno del file), così compare il nome reale del file.
+
+## Novita' v0.73
+- Comandi vocali più rapidi: quelli di una parola (avvia, pausa, stop, esci, sì, no, mostra/nascondi dati e comandi) partono anche durante il riconoscimento.
+- Conferma visiva: ✅ grande al centro per ogni comando riconosciuto; testo grigio con quanto sentito se il comando non è riconosciuto.
+- Il comando "registra" è stato tolto: per registrare un punto si usa "sì" quando compare "Registrare punto?", e "no" per annullare.
+- Nuovo pulsante "Cancella tutti i punti" nella modifica del percorso video e nello schermo intero (percorso fermo).
+
+## Novita' v0.74
+- Velocita' assoluta a voce: "velocità 4", "velocità 4 punto 1" (km/h reali). Conferma visiva con la velocità impostata.
+- Servizio in primo piano: durante un allenamento o un percorso l'app resta attiva (con notifica fissa) anche quando si usa un'altra app. Consigliato: escludere l'app dall'ottimizzazione della batteria (Impostazioni > App > Tapis Control > Batteria > Senza restrizioni).

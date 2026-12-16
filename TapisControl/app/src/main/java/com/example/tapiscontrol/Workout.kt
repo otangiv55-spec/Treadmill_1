@@ -385,6 +385,13 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
         inclineOffsetFlow.value = inclineOffset
     }
 
+    /** Imposta la velocita' assoluta dello step corrente (km/h reali). */
+    fun setSpeedAbs(target: Double) {
+        val st = curStep ?: return
+        speedOffset = round1((target - st.speedKmh).coerceIn(-5.0, 5.0))
+        speedOffsetFlow.value = speedOffset
+    }
+
     private fun round1(x: Double) = (x * 10).roundToInt() / 10.0
     private fun roundHalf(x: Double) = roundIncline(x)   // nome storico: ora arrotonda al passo del tapis (1 %)
 

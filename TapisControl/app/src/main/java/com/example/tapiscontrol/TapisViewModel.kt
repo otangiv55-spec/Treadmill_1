@@ -10,6 +10,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -338,6 +340,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeRoutePoint(id: Long) = editWorkout { w -> w.copy(route = w.route.filterNot { it.id == id }) }
 
+    fun clearRoute(id: Long) = updateWorkout(id) { w -> w.copy(route = emptyList()) }
+
     /** Salva (o sostituisce, entro 2 s) un punto del profilo alla posizione corrente del video. */
     fun recordRoutePoint(id: Long, sec: Double, incline: Double, speed: Double) =
         updateWorkout(id) { w ->
@@ -478,6 +482,13 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     private var savedInclineOffset = 0.0
 
     fun adjustIntervalSpeed(delta: Double) { runner.adjustSpeed(delta); onManualAdjust() }
+    /** Velocità assoluta in km/h (comando vocale "velocità 4 punto 1"). */
+    fun setIntervalSpeed(target: Double) { runner.setSpeedAbs(target); onManualAdjust() }
+    fun routeSetSpeed(target: Double) {
+        routeSpeed.value = ((target * 10).roundToInt() / 10.0).coerceIn(1.0, maxSpeed.value)
+        if (routeRunning.value && !routePaused.value) ble.setSpeed(routeSpeed.value)
+        autoRecordRoutePoint()
+    }
     fun adjustIntervalIncline(delta: Double) { runner.adjustIncline(delta); onManualAdjust() }
 
     /**
@@ -713,6 +724,17 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     fun adjustIncline(delta: Double) {
         manualIncline.value = (manualIncline.value + delta).coerceIn(0.0, maxIncline.value)
         ble.setIncline(manualIncline.value)
+    }
+
+    /** Tiene il servizio in primo piano (connessione al tapis) finche' un allenamento o un percorso e' in corso. */
+    init {
+        viewModelScope.launch {
+            combine(runner.progress, routeRunning) { p, r -> p.running || r }
+                .distinctUntilChanged()
+                .collect { on ->
+                    if (on) WorkoutService.start(getApplication()) else WorkoutService.stop(getApplication())
+                }
+        }
     }
 
     override fun onCleared() {

@@ -516,7 +516,10 @@ fun RouteEditor(w: Workout, vm: TapisViewModel) {
                     )
                 }
             }
-            TextButton(onClick = { vm.addRoutePoint() }) { Text("+ Punto") }
+            Row {
+                TextButton(onClick = { vm.addRoutePoint() }) { Text("+ Punto") }
+                TextButton(onClick = { vm.editWorkout { it.copy(route = emptyList()) } }) { Text("Cancella tutti i punti") }
+            }
         }
     }
 }

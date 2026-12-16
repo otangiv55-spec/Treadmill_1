@@ -129,7 +129,18 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             delay((autoEverySec - autoShowSec) * 1000L)
         }
     }
-    VoiceCommands(enabled = voiceOn && !autoOn) { cmd ->
+    // conferma visiva: ✅ grande per ogni comando riconosciuto, testo grigio per quello non riconosciuto
+    var voiceFb by remember { mutableStateOf("") }
+    var voiceFbN by remember { mutableStateOf(0) }
+    LaunchedEffect(voiceFbN) {
+        if (voiceFbN > 0) { delay(1400); voiceFb = "" }
+    }
+    VoiceCommands(
+        enabled = voiceOn && !autoOn,
+        onUnknown = { heard -> voiceFb = "❔ " + heard; voiceFbN++ },
+    ) { cmd ->
+        val absT = if (cmd.startsWith("setspeed:")) cmd.removePrefix("setspeed:").toDoubleOrNull() else null
+        voiceFb = if (absT != null) "✅ " + "%.1f km/h".format(absT) else "✅"; voiceFbN++
         when {
             cmd == "show" -> hudManual = true
             cmd == "hide" -> hudManual = false
@@ -151,6 +162,10 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             cmd == "record" -> when {
                 adjustPrompt != null -> vm.answerAdjust(true)
                 isRoute && running && w.video.active -> { vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed); routeAlert = false }
+            }
+            cmd.startsWith("setspeed:") -> {
+                val t = cmd.removePrefix("setspeed:").toDoubleOrNull() ?: return@VoiceCommands
+                if (isRoute) vm.routeSetSpeed(t) else vm.setIntervalSpeed(t)
             }
             cmd.startsWith("speed:") -> {
                 val d = cmd.removePrefix("speed:").toDoubleOrNull() ?: 0.0
@@ -177,6 +192,11 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     alignNote?.let {
         Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 8.dp)) {
             HudChip(it, 12f)
+        }
+    }
+    if (voiceFb.isNotEmpty()) {
+        Box(Modifier.align(Alignment.Center)) {
+            HudChip(voiceFb, when { voiceFb == "✅" -> 110f; voiceFb.startsWith("✅") -> 48f; else -> 18f }, bold = true)
         }
     }
     // icona fissa: microfono acceso = chip sempre visibile in alto a sinistra
@@ -299,6 +319,9 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                 BigBtn("Registra punto qui", Modifier.fillMaxWidth(), primary = true) {
                     vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
                 }
+            }
+            if (isRoute && !running && w.route.isNotEmpty()) {
+                BigBtn("Cancella tutti i punti", Modifier.fillMaxWidth()) { vm.clearRoute(w.id) }
             }
             BigBtn("Comandi vocali: ${if (voiceOn) "sì" else "no"}", Modifier.fillMaxWidth()) {
                 if (voiceOn) {
