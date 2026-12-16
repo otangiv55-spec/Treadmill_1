@@ -464,6 +464,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
             var jumpedTo: Int? = null
 
             var t = 0
+            var rampFromT = 0                 // secondo dello step in cui e' ripartito dopo una pausa
+            var rampFromSpeed: Double? = null // velocita' minima da cui riparte dopo una pausa (null = nessuna ripartenza)
             while (t < step.durationSec) {
                 val pp = pendingPatch
                 if (pp != null) {
@@ -530,6 +532,8 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                     }
                     sentSpeed = null
                     sentInc = null
+                    rampFromSpeed = 1.0               // dopo la pausa la velocita' sale gradualmente (circa 1 minuto)
+                    rampFromT = t
                     lastTick = SystemClock.elapsedRealtime()   // il tempo di pausa non conta
                     carryMs = 0L
                     if (jumpTarget != null) continue   // salto richiesto durante la pausa
@@ -539,7 +543,14 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                 val ramp = min(rampSec, max(1, step.durationSec / 2))
                 val f = if (firstStep || rampSec <= 0) 1.0
                 else ((t + 1).toDouble() / ramp).coerceAtMost(1.0)
-                val sp = round1(prevSpeed + (tgtSpeed - prevSpeed) * f)
+                val fromS = rampFromSpeed
+                val sp = if (fromS != null) {
+                    val fr = ((t - rampFromT + 1).toDouble() / 60.0).coerceAtMost(1.0)
+                    if (fr >= 1.0) rampFromSpeed = null
+                    round1(fromS + (tgtSpeed - fromS) * fr)
+                } else {
+                    round1(prevSpeed + (tgtSpeed - prevSpeed) * f)
+                }
                 val inc = roundHalf(prevInc + (tgtInc - prevInc) * f)
 
                 if (sp != sentSpeed) { ble.setSpeed(sp); sentSpeed = sp; lastCmdMs = SystemClock.elapsedRealtime() }

@@ -603,6 +603,19 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         routeMessage.value = "Fermato"
     }
 
+    /** Ripartenza dopo pausa: da 1 km/h, +0,2 km/h ogni 3 s fino alla velocita' scelta (segue i cambi fatti nel frattempo). */
+    private suspend fun resumeRouteRamp() {
+        var cur = 1.0
+        ble.setSpeed(cur)
+        while (routeRunning.value && !routePaused.value) {
+            if (cur >= routeSpeed.value - 0.05) { ble.setSpeed(routeSpeed.value); break }
+            delay(3000)
+            if (!routeRunning.value || routePaused.value) break
+            cur = minOf(routeSpeed.value, ((cur + 0.2) * 10).roundToInt() / 10.0)
+            ble.setSpeed(cur)
+        }
+    }
+
     fun routePauseResume() {
         if (!routeRunning.value) return
         if (!routePaused.value) {
@@ -613,7 +626,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch {
                 ble.start()
                 ble.awaitBeltMoving()
-                ble.setSpeed(routeSpeed.value)
+                resumeRouteRamp()
                 ble.setIncline(routeIncline.value)
             }
         }

@@ -461,3 +461,6 @@ La compilazione parte da sola nella scheda Actions.
 ## Novita' v0.74
 - Velocita' assoluta a voce: "velocità 4", "velocità 4 punto 1" (km/h reali). Conferma visiva con la velocità impostata.
 - Servizio in primo piano: durante un allenamento o un percorso l'app resta attiva (con notifica fissa) anche quando si usa un'altra app. Consigliato: escludere l'app dall'ottimizzazione della batteria (Impostazioni > App > Tapis Control > Batteria > Senza restrizioni).
+
+## Novita' v0.75
+- Ripartenza dopo pausa graduale: la velocita' sale in circa 1 minuto (negli intervalli) e, nel percorso video, da 1 km/h con +0,2 km/h ogni 3 secondi fino alla velocita' scelta.
