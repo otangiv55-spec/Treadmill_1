@@ -397,7 +397,7 @@ class TreadmillBle(private val context: Context) {
                     val c = spCand
                     if (c != null && abs(cs - c) <= 0.05) spCandCount++ else { spCand = cs; spCandCount = 1 }
                     if (spCandCount >= 2) {
-                        wantSpeed = null
+                        wantSpeed = cs          // il nuovo valore diventa il target: cosi' il controllo resta attivo per i cambi successivi
                         pendSpeed = cs
                         spCand = null; spCandCount = 0
                         addLog("Velocita' cambiata dal tapis ($cs km/h): non la forzo piu'.")
@@ -420,7 +420,7 @@ class TreadmillBle(private val context: Context) {
                     inclineReached = true
                 } else if (inclineReached) {
                     if (diffI > 0.4) {
-                        wantIncline = null
+                        wantIncline = ci        // stesso principio per la pendenza
                         pendIncline = ci
                         addLog("Pendenza cambiata dal tapis ($ci %): non la forzo piu'.")
                     }

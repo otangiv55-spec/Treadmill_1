@@ -470,3 +470,9 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.77
 - Correzione di compilazione: il segno di conferma del comando vocale è dentro il riquadro dello schermo intero.
+
+## Novita' v0.78
+- Correzione: i cambi di velocità e pendenza fatti dai comandi del tapis (consolle e braccioli) vengono registrati anche più volte di seguito.
+- Nel percorso video, pulsante grande "📍 Registra punto" in basso, sempre disponibile durante il percorso.
+- Nel percorso video, avviso anticipato del prossimo punto (stesso anticipo impostato per gli intervalli).
+- Conferma vocale: segno verde ✔ grande, senza cornici.

@@ -28,6 +28,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,7 +132,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
             delay((autoEverySec - autoShowSec) * 1000L)
         }
     }
-    // conferma visiva: ✅ grande per ogni comando riconosciuto, testo grigio per quello non riconosciuto
+    // conferma visiva: ✔ grande per ogni comando riconosciuto, testo grigio per quello non riconosciuto
     var voiceFb by remember { mutableStateOf("") }
     var voiceFbN by remember { mutableStateOf(0) }
     LaunchedEffect(voiceFbN) {
@@ -140,7 +143,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         onUnknown = { heard -> voiceFb = "❔ " + heard; voiceFbN++ },
     ) { cmd ->
         val absT = if (cmd.startsWith("setspeed:")) cmd.removePrefix("setspeed:").toDoubleOrNull() else null
-        voiceFb = if (absT != null) "✅ " + "%.1f km/h".format(absT) else "✅"; voiceFbN++
+        voiceFb = if (absT != null) "✔ " + "%.1f km/h".format(absT) else "✔"; voiceFbN++
         when {
             cmd == "show" -> hudManual = true
             cmd == "hide" -> hudManual = false
@@ -401,7 +404,37 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     // conferma visiva sopra a tutto (dentro il riquadro, dopo il video)
     if (voiceFb.isNotEmpty()) {
         Box(Modifier.align(Alignment.Center)) {
-            HudChip(voiceFb, when { voiceFb == "✅" -> 110f; voiceFb.startsWith("✅") -> 48f; else -> 18f }, bold = true)
+            if (voiceFb.startsWith("✔")) {
+                // segno verde grande, senza cornici: ombra scura per leggerlo sul video
+                Text(
+                    voiceFb,
+                    color = Color(0xFF22C55E),
+                    fontSize = (if (voiceFb == "✔") 140 else 48).sp,
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(shadow = Shadow(color = Color.Black, blurRadius = 16f)),
+                )
+            } else {
+                HudChip(voiceFb, 18f, bold = true)
+            }
+        }
+    }
+    // avviso anticipato del prossimo punto del percorso (stesso anticipo degli intervalli)
+    val routeAhead = if (isRoute && running && alertVisual) w.route.filter { it.videoSec.toDouble() > vPos }.minByOrNull { it.videoSec.toDouble() } else null
+    if (routeAhead != null && routeAhead.videoSec.toDouble() - vPos <= alertLead) {
+        val parts = listOfNotNull(
+            routeAhead.speedKmh?.let { "velocità ${fmt(it)} km/h" },
+            routeAhead.inclinePct?.let { "pendenza ${fmt(it)} %" },
+        )
+        Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.displayCutout).padding(top = 40.dp)) {
+            HudChip("Tra ${(routeAhead.videoSec.toDouble() - vPos).toInt()} s: " + parts.joinToString(", "), 16f, bold = true)
+        }
+    }
+    // pulsante grande per registrare il punto a mano (anche in movimento)
+    if (isRoute && running && w.video.active) {
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)) {
+            BigBtn("📍 Registra punto", Modifier.width(280.dp), primary = true) {
+                vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
+            }
         }
     }
     }
