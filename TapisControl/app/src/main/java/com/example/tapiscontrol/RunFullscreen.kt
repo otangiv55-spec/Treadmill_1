@@ -255,13 +255,13 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                 Modifier.align(Alignment.Center).background(Color(0xDD000000)).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HudChip("Registrare punto? (Sì / No)", 16f, bold = true)
+                HudChip("Registrare punto? (Affermativo / Negativo)", 16f, bold = true)
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BigBtn("Sì", Modifier.width(140.dp), primary = true) {
+                    BigBtn("Affermativo", Modifier.width(180.dp), primary = true) {
                         vm.recordRoutePoint(w.id, vm.videoPosSec, routeIncline, routeSpeed)
                         routeAlert = false
                     }
-                    BigBtn("No", Modifier.width(140.dp)) { routeAlert = false }
+                    BigBtn("Negativo", Modifier.width(180.dp)) { routeAlert = false }
                 }
             }
         }
@@ -365,7 +365,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     }
                 }
             }
-            if (running && !isRoute) {
+            if (running) {
                 Text("TRANSIZIONE GRADUALE", color = Color.White, fontSize = 13.sp)
                 BigBtn(
                     if (rampOn) "Attiva (ON)" else "Spenta (OFF)",

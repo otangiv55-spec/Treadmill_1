@@ -29,8 +29,8 @@ fun parseVoiceCommand(text: String): String? {
     if (tokens.contains("avvia")) return "start"
     if (tokens.contains("stop")) return "stop"
     if (tokens.contains("esci")) return "exit"
-    if (tokens.contains("sì") || tokens.contains("si")) return "yes"
-    if (tokens.contains("no")) return "no"
+    if (tokens.contains("affermativo")) return "yes"
+    if (tokens.contains("negativo")) return "no"
     val words = mapOf("uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
         "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "mezzo" to 0.5)
     fun numAfter(m: MatchResult): Double? {
@@ -52,7 +52,7 @@ fun parseVoiceCommand(text: String): String? {
         val frac = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { g -> g.toDoubleOrNull() ?: numWords[g] } ?: 0.0
         return "setspeed:" + (whole + frac / 10.0)
     }
-    Regex("pendenza\\s*(pi[uù]|meno)(?:\\s+([0-9]+)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
+    Regex("inclin(?:a|azione)?\\s*(pi[uù]|meno)(?:\\s+([0-9]+)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
         val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
         val value = numAfter(m) ?: 1.0
         return "incline:$sign$value"

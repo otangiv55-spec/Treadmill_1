@@ -166,6 +166,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                             routeSpeed.value = ((it * 10).roundToInt() / 10.0).coerceIn(1.0, maxSpeed.value)
                             lastProfileSpeed = routeSpeed.value
                             speedSlewing = false
+                            speedRampJob?.cancel()
+                            speedActual = routeSpeed.value
                         }
                         c.inclinePct?.let {
                             routeIncline.value = roundIncline(it).coerceIn(0.0, maxIncline.value)
@@ -252,6 +254,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         set(v) { field = v; videoDur.value = v }
     @Volatile private var lastPlayerReportMs = 0L   // ultima volta che il lettore ha riportato la posizione
     private var routeJob: Job? = null
+    private var speedRampJob: Job? = null   // salita graduale della velocita' del percorso
+    private var speedActual = 0.0           // velocita' effettivamente inviata al tapis
     private var lastProfileIncline: Double? = null
     private var lastInclineSentMs = 0L
     private var lastProfileSpeed: Double? = null   // ultima velocita' obiettivo dal profilo
@@ -486,7 +490,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     fun setIntervalSpeed(target: Double) { runner.setSpeedAbs(target); onManualAdjust() }
     fun routeSetSpeed(target: Double) {
         routeSpeed.value = ((target * 10).roundToInt() / 10.0).coerceIn(1.0, maxSpeed.value)
-        if (routeRunning.value && !routePaused.value) ble.setSpeed(routeSpeed.value)
+        pushRouteSpeed()
         autoRecordRoutePoint()
     }
     fun adjustIntervalIncline(delta: Double) { runner.adjustIncline(delta); onManualAdjust() }
@@ -543,6 +547,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         routeMessage.value = "Avvio..."
         routePaused.value = false
         routeRunning.value = true
+        speedActual = routeSpeed.value
         routeJob = viewModelScope.launch {
             ble.requestControl()
             ble.start()
@@ -597,23 +602,42 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         val was = routeRunning.value
         routeJob?.cancel()
         routeJob = null
+        speedRampJob?.cancel()
         routeRunning.value = false
         routePaused.value = false
         if (was) ble.stop()
         routeMessage.value = "Fermato"
     }
 
-    /** Ripartenza dopo pausa: da 1 km/h, +0,2 km/h ogni 3 s fino alla velocita' scelta (segue i cambi fatti nel frattempo). */
-    private suspend fun resumeRouteRamp() {
-        var cur = 1.0
-        ble.setSpeed(cur)
-        while (routeRunning.value && !routePaused.value) {
-            if (cur >= routeSpeed.value - 0.05) { ble.setSpeed(routeSpeed.value); break }
-            delay(3000)
-            if (!routeRunning.value || routePaused.value) break
-            cur = minOf(routeSpeed.value, ((cur + 0.2) * 10).roundToInt() / 10.0)
-            ble.setSpeed(cur)
+    /** Porta la velocita' del percorso verso quella scelta: a scatti di 0,2 km/h ogni 3 s se la transizione graduale e' attiva. */
+    private fun pushRouteSpeed() {
+        if (!routeRunning.value || routePaused.value) return
+        if (!rampOn.value) {
+            speedRampJob?.cancel()
+            speedActual = routeSpeed.value
+            ble.setSpeed(routeSpeed.value)
+            return
         }
+        if (speedRampJob?.isActive == true) return   // il ciclo segue gia' la velocita' scelta
+        speedRampJob = viewModelScope.launch {
+            while (routeRunning.value && !routePaused.value) {
+                val goal = routeSpeed.value
+                val diff = goal - speedActual
+                if (abs(diff) < 0.05) { speedActual = goal; ble.setSpeed(goal); break }
+                speedActual = ((speedActual + diff.coerceIn(-0.2, 0.2)) * 10).roundToInt() / 10.0
+                ble.setSpeed(speedActual)
+                delay(3000)
+            }
+        }
+    }
+
+    /** Ripartenza dopo pausa: da 1 km/h e salita graduale (se la transizione graduale e' attiva). */
+    private suspend fun resumeRouteRamp() {
+        speedRampJob?.cancel()
+        if (!rampOn.value) { speedActual = routeSpeed.value; ble.setSpeed(routeSpeed.value); return }
+        speedActual = 1.0
+        ble.setSpeed(1.0)
+        pushRouteSpeed()
     }
 
     fun routePauseResume() {
@@ -635,7 +659,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     fun routeAdjustSpeed(delta: Double) {
         val v = ((routeSpeed.value + delta) * 10).roundToInt() / 10.0
         routeSpeed.value = v.coerceIn(1.0, maxSpeed.value)
-        if (routeRunning.value && !routePaused.value) ble.setSpeed(routeSpeed.value)
+        pushRouteSpeed()
         autoRecordRoutePoint()
     }
 
@@ -685,6 +709,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
                 lastSpeedSentMs = now
                 if (next != cur) {
                     routeSpeed.value = next
+                    speedRampJob?.cancel()
+                    speedActual = next
                     ble.setSpeed(next)
                 }
             }

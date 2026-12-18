@@ -532,7 +532,7 @@ class WorkoutRunner(private val ble: TreadmillBle, private val scope: CoroutineS
                     }
                     sentSpeed = null
                     sentInc = null
-                    rampFromSpeed = 1.0               // dopo la pausa la velocita' sale gradualmente (circa 1 minuto)
+                    rampFromSpeed = if (rampSec > 0) 1.0 else null   // dopo la pausa la velocita' sale gradualmente (circa 1 minuto)
                     rampFromT = t
                     lastTick = SystemClock.elapsedRealtime()   // il tempo di pausa non conta
                     carryMs = 0L

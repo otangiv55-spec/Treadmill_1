@@ -476,3 +476,8 @@ La compilazione parte da sola nella scheda Actions.
 - Nel percorso video, pulsante grande "📍 Registra punto" in basso, sempre disponibile durante il percorso.
 - Nel percorso video, avviso anticipato del prossimo punto (stesso anticipo impostato per gli intervalli).
 - Conferma vocale: segno verde ✔ grande, senza cornici.
+
+## Novita' v0.79
+- Transizione graduale anche nel percorso video (pannello laterale, interruttore unico): salita graduale della velocita' ai cambi manuali (a scatti di 0,2 km/h ogni 3 s) e alla ripresa dopo pausa.
+- Comando vocale per la pendenza: "inclina più" / "inclina meno" (sostituisce "pendenza").
+- Risposte vocali: "affermativo" (sì) e "negativo" (no), anche nel riquadro "Registrare punto?".
