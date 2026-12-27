@@ -102,9 +102,10 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     // percorsi con video senza step: avviso "registra punto qui" quando cambi velocita' o pendenza
     val routeSpeed by vm.routeSpeed.collectAsStateWithLifecycle()
     val routeIncline by vm.routeIncline.collectAsStateWithLifecycle()
+    val askTick by vm.routeAsk.collectAsStateWithLifecycle()
     var routeAlert by remember { mutableStateOf(false) }
-    LaunchedEffect(routeSpeed, routeIncline) {
-        if (isRoute && routeRunning && w.video.active) {
+    LaunchedEffect(askTick) {
+        if (askTick > 0 && isRoute && routeRunning && w.video.active) {
             routeAlert = true
             delay(8000)
             routeAlert = false

@@ -481,3 +481,11 @@ La compilazione parte da sola nella scheda Actions.
 - Transizione graduale anche nel percorso video (pannello laterale, interruttore unico): salita graduale della velocita' ai cambi manuali (a scatti di 0,2 km/h ogni 3 s) e alla ripresa dopo pausa.
 - Comando vocale per la pendenza: "inclina più" / "inclina meno" (sostituisce "pendenza").
 - Risposte vocali: "affermativo" (sì) e "negativo" (no), anche nel riquadro "Registrare punto?".
+
+## Novita' v0.80
+- Pendenza a voce: "salita 2" / "discesa 3" (punti percentuali; "salita" da sola = 1). Sostituisce "inclina".
+- Percorso video: ogni nuovo punto (voce o pulsanti, anche dalla consolle) cancella tutti i punti successivi.
+- Percorso video: la domanda "Registrare punto?" compare solo dopo un cambio fatto a mano, non all'avvio né per i cambi automatici del profilo.
+
+## Novita' v0.81
+- Riquadro di conferma degli intervalli: i pulsanti diventano "AFFERMATIVO" e "NEGATIVO", come i comandi vocali.

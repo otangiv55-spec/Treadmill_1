@@ -52,8 +52,9 @@ fun parseVoiceCommand(text: String): String? {
         val frac = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { g -> g.toDoubleOrNull() ?: numWords[g] } ?: 0.0
         return "setspeed:" + (whole + frac / 10.0)
     }
-    Regex("inclin(?:a|azione)?\\s*(pi[uù]|meno)(?:\\s+([0-9]+)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
-        val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
+    // pendenza in salita/discesa di N punti percentuali: "salita 2", "discesa 3", "salita" = 1
+    Regex("(salita|discesa)\\s*(?:([0-9]+(?:[.,][0-9]+)?)|(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
+        val sign = if (m.groupValues[1] == "salita") "+" else "-"
         val value = numAfter(m) ?: 1.0
         return "incline:$sign$value"
     }

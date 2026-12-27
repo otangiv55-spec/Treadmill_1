@@ -242,6 +242,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
 
     // Percorso virtuale: velocita' libera, pendenza guidata dal video
     val routeRunning = MutableStateFlow(false)
+    val routeAsk = MutableStateFlow(0)      // cresce a ogni cambio manuale/vocale/consolle nel percorso: chiede "Registrare punto?"
     val routePaused = MutableStateFlow(false)
     val routeSpeed = MutableStateFlow(3.0)
     val routeIncline = MutableStateFlow(0.0)
@@ -350,7 +351,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
     fun recordRoutePoint(id: Long, sec: Double, incline: Double, speed: Double) =
         updateWorkout(id) { w ->
             val s = sec.roundToInt().coerceAtLeast(0)
-            val others = w.route.filter { abs(it.videoSec - s) > 2 }
+            // un nuovo punto cancella tutti i punti successivi (fino a nuovo ordine)
+            val others = w.route.filter { it.videoSec < s - 2 }
             w.copy(route = (others + RoutePoint(videoSec = s, inclinePct = incline, speedKmh = speed)).sortedBy { it.videoSec })
         }
 
@@ -672,6 +674,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         val id = activeId.value ?: return
         val w = workouts.value.firstOrNull { it.id == id } ?: return
         if (w.mode != WorkoutMode.ROUTE || !w.video.active) return
+        routeAsk.value++
         recordRoutePoint(id, videoPosSec, routeIncline.value, routeSpeed.value)
     }
 

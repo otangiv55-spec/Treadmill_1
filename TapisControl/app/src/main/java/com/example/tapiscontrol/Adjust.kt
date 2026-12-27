@@ -102,12 +102,12 @@ fun AdjustPromptCard(prompt: AdjustPrompt, modifier: Modifier = Modifier, onAnsw
             Button(
                 onClick = { onAnswer(true) },
                 modifier = Modifier.weight(1f).height(88.dp),
-            ) { Text("SÌ", fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("AFFERMATIVO", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
             OutlinedButton(
                 onClick = { onAnswer(false) },
                 modifier = Modifier.weight(1f).height(88.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            ) { Text("NO", fontSize = 34.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("NEGATIVO", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
