@@ -185,6 +185,7 @@ fun WorkoutEditor(vm: TapisViewModel, w: Workout, onGoRun: () -> Unit) {
             item { Text("Durata totale: ${w.totalSec() / 60} min", style = MaterialTheme.typography.titleSmall) }
         }
         item { VideoSection(w, vm) }
+        item { MusicCard(vm, w.id, w.music) }   // audio di questo allenamento, subito dopo il video
         if (w.mode == WorkoutMode.STEPS) {
             itemsIndexed(w.blocks, key = { _, b -> b.id }) { bi, b ->
                 BlockCard(
@@ -792,8 +793,6 @@ fun RunTab(vm: TapisViewModel) {
                     }
                 }
             }
-
-            MusicCard(vm)
 
             if (!isRoute) {
                 StepPicker(

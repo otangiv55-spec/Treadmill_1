@@ -343,6 +343,8 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         w.copy(route = w.route.map { if (it.id == p.id) p else it })
     }
 
+    fun setWorkoutMusic(id: Long, uris: List<String>) = updateWorkout(id) { it.copy(music = uris) }
+
     fun removeRoutePoint(id: Long) = editWorkout { w -> w.copy(route = w.route.filterNot { it.id == id }) }
 
     fun clearRoute(id: Long) = updateWorkout(id) { w -> w.copy(route = emptyList()) }
@@ -416,6 +418,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         if (runner.progress.value.running || routeRunning.value) return
 
         val w = workouts.value.firstOrNull { it.id == id } ?: return
+        if (w.music.isNotEmpty()) music.setPlaylist(w.music)   // brani del singolo allenamento
         if (w.mode == WorkoutMode.ROUTE) {
             startRoute(id)
         } else {
@@ -534,6 +537,7 @@ class TapisViewModel(app: Application) : AndroidViewModel(app) {
         alignNote.value = "Percorso: segue la posizione del video"
         if (routeJob?.isActive == true || runner.progress.value.running) return
         val w = workouts.value.firstOrNull { it.id == id } ?: return
+        if (w.music.isNotEmpty()) music.setPlaylist(w.music)   // brani del singolo allenamento
         activeId.value = id
         resetVideoPosition()
         lastProfileIncline = null

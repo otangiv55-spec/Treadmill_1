@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 fun parseVoiceCommand(text: String): String? {
     val s = text.lowercase().trim()
     val tokens = s.split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+    // parole con lettere, cifre e virgole (per "su 2", "passo 4,5")
+    val toks = Regex("[\\p{L}\\p{N},]+").findAll(s).map { it.value }.toList()
     if (s.contains("mostra dati")) return "show"
     if (s.contains("chiudi dati") || s.contains("nascondi dati")) return "hide"
     if (s.contains("mostra comandi")) return "show_controls"
@@ -32,30 +34,32 @@ fun parseVoiceCommand(text: String): String? {
     if (tokens.contains("affermativo")) return "yes"
     if (tokens.contains("negativo")) return "no"
     val words = mapOf("uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
-        "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "mezzo" to 0.5)
+        "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "undici" to 11.0,
+        "dodici" to 12.0, "mezzo" to 0.5)
+    fun numOf(t: String): Double? = t.replace(',', '.').toDoubleOrNull() ?: words[t]
     fun numAfter(m: MatchResult): Double? {
         val raw = m.groupValues[2]
         if (raw.isNotEmpty()) return raw.replace(',', '.').toDoubleOrNull()
         val w = m.groupValues.getOrNull(3)?.takeIf { it.isNotEmpty() } ?: return null
         return words[w]
     }
-    Regex("velocit[aà'\\s]*\\s*(pi[uù]|meno)(?:\\s+([0-9]+(?:[.,][0-9]+)?)|\\s+(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo))?").find(s)?.let { m ->
-        val sign = if (m.groupValues[1].startsWith("pi")) "+" else "-"
+    // velocita' relativa: "accelera" / "rallenta", con km/h (default 0,1)
+    Regex("(accelera|aumenta|rallenta|diminuisci)\\s*(?:([0-9]+(?:[.,][0-9]+)?)|(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo))?").find(s)?.let { m ->
+        val sign = if (m.groupValues[1] == "accelera" || m.groupValues[1] == "aumenta") "+" else "-"
         val value = numAfter(m) ?: 0.1
         return "speed:$sign$value"
     }
-    val numWords = mapOf("zero" to 0.0, "uno" to 1.0, "due" to 2.0, "tre" to 3.0, "quattro" to 4.0, "cinque" to 5.0,
-        "sei" to 6.0, "sette" to 7.0, "otto" to 8.0, "nove" to 9.0, "dieci" to 10.0, "undici" to 11.0, "dodici" to 12.0)
-    // velocità assoluta in km/h: "velocità 4", "velocità 4 punto 1", "velocità quattro virgola cinque"
-    Regex("velocit[aà'\\s]*\\s*(\\d+(?:[.,]\\d+)?|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?:\\s+(?:punto|virgola)\\s+(\\d|uno|due|tre|quattro|cinque|sei|sette|otto|nove))?").find(s)?.let { m ->
-        val whole = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: numWords[m.groupValues[1]] ?: return@let
-        val frac = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { g -> g.toDoubleOrNull() ?: numWords[g] } ?: 0.0
+    // velocita' assoluta in km/h: "passo 4", "passo 4 punto 1"
+    Regex("passo\\s*(\\d+(?:[.,]\\d+)?|uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici)(?:\\s+(?:punto|virgola)\\s+(\\d|uno|due|tre|quattro|cinque|sei|sette|otto|nove))?").find(s)?.let { m ->
+        val whole = numOf(m.groupValues[1]) ?: return@let
+        val frac = m.groupValues[2].takeIf { it.isNotEmpty() }?.let { numOf(it) } ?: 0.0
         return "setspeed:" + (whole + frac / 10.0)
     }
-    // pendenza in salita/discesa di N punti percentuali: "salita 2", "discesa 3", "salita" = 1
-    Regex("(salita|discesa)\\s*(?:([0-9]+(?:[.,][0-9]+)?)|(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci))?").find(s)?.let { m ->
-        val sign = if (m.groupValues[1] == "salita") "+" else "-"
-        val value = numAfter(m) ?: 1.0
+    // pendenza: "su 2" / "giù 3" di punti percentuali; "su" o "giù" da sole = 1
+    val k = toks.indexOfFirst { it == "su" || it == "sù" || it == "sali" || it == "giù" || it == "giu" || it == "scendi" }
+    if (k >= 0) {
+        val sign = if (toks[k] == "su" || toks[k] == "sù" || toks[k] == "sali") "+" else "-"
+        val value = toks.getOrNull(k + 1)?.let { numOf(it) } ?: 1.0
         return "incline:$sign$value"
     }
     return null
@@ -75,6 +79,9 @@ fun VoiceCommands(enabled: Boolean, onUnknown: (String) -> Unit = {}, onCommand:
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "it-IT")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            // riconoscimento online quando c'e' la rete (il pacchetto offline sbaglia le parole corte); piu' alternative
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 8)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
         }

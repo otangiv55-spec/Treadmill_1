@@ -489,3 +489,21 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.81
 - Riquadro di conferma degli intervalli: i pulsanti diventano "AFFERMATIVO" e "NEGATIVO", come i comandi vocali.
+
+## Novita' v0.82
+- Pendenza a voce: "su 2" / "giù 3" (punti percentuali); "su" o "giù" da sole = 1.
+- Velocità relativa a voce: "accelera 0,5" / "rallenta 1" (default 0,1 km/h). Sostituisce "velocità più/meno".
+- Velocità assoluta a voce: "passo 4" / "passo 4 punto 1" (km/h). Sostituisce "velocità 4".
+
+## Novita' v0.83
+- Riconoscimento vocale online quando c'e' la rete, con piu' alternative per frase.
+- Sinonimi: "sali"/"scendi" per pendenza, "aumenta"/"diminuisci" per la velocità relativa.
+
+## Novita' v0.84
+- Nella modifica dell'allenamento la scheda "Audio" è subito dopo la scheda Video: scegli file audio del telefono o apri un'app musicale (Spotify, RaiPlay Sound...).
+
+## Novita' v0.85
+- Scheda Audio: "Apri app…" mostra l'elenco (Spotify, YouTube, YouTube Music, altra app musicale) da scegliere ogni volta.
+
+## Novita' v0.86
+- Brani per singolo allenamento: nella modifica dell'allenamento "Scegli brani" salva l'elenco solo per quell'allenamento. All'avvio parte quello, al posto della musica generale (che resta per le schede In corso e Manuale).

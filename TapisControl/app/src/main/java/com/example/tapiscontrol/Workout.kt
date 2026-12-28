@@ -120,6 +120,7 @@ data class Workout(
     val video: VideoRef = VideoRef(),
     val mode: WorkoutMode = WorkoutMode.STEPS,
     val route: List<RoutePoint> = emptyList(),
+    val music: List<String> = emptyList(),   // brani (uri) di questo allenamento: partono al suo avvio
 )
 
 fun Workout.flatSteps(): List<Step> =
@@ -180,6 +181,7 @@ class WorkoutStore(ctx: Context) {
                 a.put(o)
             }
         })
+        .put("mu", JSONArray().also { a -> w.music.forEach { a.put(it) } })
 
     private fun workoutFromJson(o: JSONObject): Workout {
         val a = o.getJSONArray("b")
@@ -208,6 +210,7 @@ class WorkoutStore(ctx: Context) {
                     )
                 }
             } ?: emptyList(),
+            music = o.optJSONArray("mu")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
         )
     }
 
