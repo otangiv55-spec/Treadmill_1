@@ -121,7 +121,6 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
     val appCtx = LocalContext.current
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         voiceOn = ok
-        if (ok) autoOn = false
     }
     LaunchedEffect(autoOn, autoEverySec, autoShowSec) {
         hudAuto = false
@@ -140,7 +139,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         if (voiceFbN > 0) { delay(1400); voiceFb = "" }
     }
     VoiceCommands(
-        enabled = voiceOn && !autoOn,
+        enabled = voiceOn,
         onUnknown = { heard -> voiceFb = "❔ " + heard; voiceFbN++ },
     ) { cmd ->
         val absT = if (cmd.startsWith("setspeed:")) cmd.removePrefix("setspeed:").toDoubleOrNull() else null
@@ -199,7 +198,7 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
         }
     }
     // icona fissa: microfono acceso = chip sempre visibile in alto a sinistra
-    if (voiceOn && !autoOn) {
+    if (voiceOn) {
         Box(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(8.dp)) {
             HudChip("🎙 Comandi vocali attivi", 12f)
         }
@@ -327,14 +326,12 @@ fun RunFullscreen(vm: TapisViewModel, w: Workout, onExit: () -> Unit) {
                     voiceOn = false
                 } else if (ContextCompat.checkSelfPermission(appCtx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     voiceOn = true
-                    autoOn = false
                 } else {
                     micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
             BigBtn("Dati automatici: ${if (autoOn) "sì" else "no"}", Modifier.fillMaxWidth()) {
                 autoOn = !autoOn
-                if (autoOn) voiceOn = false
                 hudManual = false
             }
             if (autoOn) {

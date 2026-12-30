@@ -44,8 +44,8 @@ fun parseVoiceCommand(text: String): String? {
         return words[w]
     }
     // velocita' relativa: "accelera" / "rallenta", con km/h (default 0,1)
-    Regex("(accelera|aumenta|rallenta|diminuisci)\\s*(?:([0-9]+(?:[.,][0-9]+)?)|(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo))?").find(s)?.let { m ->
-        val sign = if (m.groupValues[1] == "accelera" || m.groupValues[1] == "aumenta") "+" else "-"
+    Regex("(svelto|lento)\\s*(?:([0-9]+(?:[.,][0-9]+)?)|(uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo))?").find(s)?.let { m ->
+        val sign = if (m.groupValues[1] == "svelto") "+" else "-"
         val value = numAfter(m) ?: 0.1
         return "speed:$sign$value"
     }
@@ -56,9 +56,9 @@ fun parseVoiceCommand(text: String): String? {
         return "setspeed:" + (whole + frac / 10.0)
     }
     // pendenza: "su 2" / "giù 3" di punti percentuali; "su" o "giù" da sole = 1
-    val k = toks.indexOfFirst { it == "su" || it == "sù" || it == "sali" || it == "giù" || it == "giu" || it == "scendi" }
+    val k = toks.indexOfFirst { it == "alza" || it == "giù" || it == "giu" || it == "scendi" }
     if (k >= 0) {
-        val sign = if (toks[k] == "su" || toks[k] == "sù" || toks[k] == "sali") "+" else "-"
+        val sign = if (toks[k] == "alza") "+" else "-"
         val value = toks.getOrNull(k + 1)?.let { numOf(it) } ?: 1.0
         return "incline:$sign$value"
     }

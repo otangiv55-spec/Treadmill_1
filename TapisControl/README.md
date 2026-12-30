@@ -507,3 +507,10 @@ La compilazione parte da sola nella scheda Actions.
 
 ## Novita' v0.86
 - Brani per singolo allenamento: nella modifica dell'allenamento "Scegli brani" salva l'elenco solo per quell'allenamento. All'avvio parte quello, al posto della musica generale (che resta per le schede In corso e Manuale).
+
+## Novita' v0.87
+- Pendenza: "alza N" (sostituisce "su"/"sali"); "giù N" resta, "scendi N" resta come sinonimo.
+- Velocità relativa: "svelto N" aumenta, "lento N" diminuisce (sostituiscono accelera/rallenta/aumenta/diminuisci). Senza numero, 0,1 km/h.
+
+## Novita' v0.88
+- Comandi vocali e dati automatici possono essere attivi insieme: attivare i dati automatici non spegne più i comandi vocali.
